@@ -69,6 +69,7 @@
         color:var(--ink);
         font-family:"Source Serif 4", Georgia, "Times New Roman", serif;
         -webkit-font-smoothing:antialiased;
+        background-attachment:fixed;
         min-height:100vh;
     }
     @media (prefers-reduced-motion: reduce){
@@ -88,14 +89,26 @@
     .wrap{
         max-width:800px;
         margin:0 auto;
-        padding:28px 20px 80px;
+        padding:0 20px 80px;
     }
 
     /* ---------- header ---------- */
-    .masthead{
+    .masthead-sticky{
+        position:sticky;
+        top:0;
+        z-index:50;
         display:flex;
         flex-direction:column;
         gap:6px;
+        padding:20px 0 6px;
+        background:
+            radial-gradient(circle at 1px 1px, var(--line) 1px, transparent 0) 0 0/22px 22px,
+            var(--bg);
+        background-attachment:fixed;
+    }
+    .masthead{
+        display:flex;
+        flex-direction:column;
         margin-bottom:22px;
     }
     .masthead-top{
@@ -188,12 +201,16 @@
         outline:none;
         box-shadow:0 0 0 3px rgba(1,118,211,0.5);
     }
-    .masthead h1{
+    .masthead-sticky h1{
         margin:0;
         font-size:clamp(32px, 6vw, 44px);
         font-weight:700;
         letter-spacing:0.01em;
         line-height:1;
+    }
+    #ticket, #shift{ scroll-margin-top:124px; }
+    @media (max-width:640px){
+        #ticket, #shift{ scroll-margin-top:144px; }
     }
     .masthead p{
         margin:2px 0 0;
@@ -947,6 +964,11 @@
 
     @media (max-width:560px){
         .ticket{ padding:20px 16px 18px; }
+        .masthead-sticky{ padding:12px 0 4px; gap:4px; }
+        .masthead-top{ gap:6px; }
+        .exam-guide-links{ gap:6px; flex-wrap:nowrap; }
+        .exam-guide-link{ padding:5px 9px; font-size:10.5px; }
+        .masthead-sticky h1{ font-size:26px; }
         .prompt{ font-size:17.5px; }
         .stats{ flex-wrap:wrap; }
         .stat{ flex:1 1 33%; border-bottom:1px solid var(--line); }
