@@ -1863,6 +1863,556 @@
                 {l:"Define Sharing Rules (rules extend access for Private or Public Read Only objects; Read-Only or Read/Write) — Trailhead", u:"https://trailhead.salesforce.com/en/content/learn/modules/data_security/data_security_sharing_rules"},
                 {l:"Object access comes only from profiles and permission sets; a sharing rule does not add object permissions — Trailblazer Community", u:"https://trailhead.salesforce.com/trailblazer-community/topics/sharingrules"}
             ]
+        },
+        {
+            topic:"Permissions to Standard Objects, Custom Objects, and Fields",
+            select:1,
+            prompt:"Universal Containers uses the standard Case object to track various support requests sent to servicing agents. Currently, the Case object has more than 400 fields. Eight different types of case processes have been established, each with a unique combination of statuses. The Director of Customer Service wants to ensure that servicing agents see only the required information specific to the case type they are addressing. Which option is recommended to implement this requirement?",
+            note:"Both options can technically work, and either way the eight case types need Case record types with their own support processes to get their own Status values. A is kept as the recommended answer because Dynamic Forms, available for Case since Spring '23, is Salesforce's current approach for showing only relevant fields. B is the classic approach, and some older answer keys pick it. Neither option is a security control: hidden fields stay reachable through reports and the API unless field-level security hides them.",
+            options:[
+                {k:"A", t:"Use Dynamic Forms with different field sections representing the relevant fields per case type, and control visibility of sections by Case Record Type value."},
+                {k:"B", t:"Use different Page Layouts per case type, each representing the relevant fields per case type."}
+            ],
+            correct:["A"],
+            explanation:
+`**Why A is right.** The eight case types need Case record types, each with its own support process for its Status values. Dynamic Forms then breaks the Record Detail component into individual field sections on one Lightning record page. Each section holds the fields relevant to one case type and has a visibility rule on the Case Record Type, so agents see only the section for the case they're working on. One page replaces eight layouts, and with more than 400 fields, rendering only the visible sections helps page load time. Visibility rules can also use other conditions later, such as Status or the user's profile, without new layouts.
+
+**Why B is wrong.** Eight page layouts, one per record type, also show only the relevant fields, and it's the classic way to do it. It isn't the recommended option here. Every field change has to be repeated across up to eight large layouts, a layout can't adapt within a case type (for example by Status), and each layout renders its whole detail section. Dynamic Forms covers the same need with less maintenance and more flexibility.`,
+            sources:[
+                {l:"Get Started with Dynamic Forms (Dynamic Forms breaks the Record Detail into field and section components; supported LWC objects) — Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/lightning_app_builder/get-started-with-dynamic-forms-lab"},
+                {l:"Enhance Case and Lead Record Pages with Dynamic Forms (Spring '23) — Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/administrator-certification-maintenance-spring-23/get-hands-on-with-enhance-record-pages-with-dynamic-forms"},
+                {l:"3 Ways to Drive Productivity with Dynamic Forms (GA for LWC-enabled standard objects) — Salesforce Admins Blog", u:"https://admin.salesforce.com/blog/2023/3-ways-to-drive-productivity-with-dynamic-forms"},
+                {l:"Create Support Processes for Cases (record types, page layouts and support processes per case type) — Trailhead", u:"https://trailhead.salesforce.com/content/learn/projects/set-up-case-escalation-entitlements/create-support-processes-cases"}
+            ]
+        },
+        {
+            topic:"Permissions to Standard Objects, Custom Objects, and Fields",
+            select:1,
+            prompt:"Universal Containers has selected a small and diverse group of users to review inactive accounts. Given the Private sharing model, a public group was created and made available to this group of users. A sharing rule was created to make inactive accounts visible to the public group. However, some of these users are reporting they do not see any of the accounts that were shared with the public group. What is the underlying issue for these users?",
+            note:"Option B names the profiles, but Read on Account can also come from a permission set or permission set group. The issue is that the affected users have no Read on Account from any source.",
+            options:[
+                {k:"A", t:"The accounts are owned by users higher in the Role Hierarchy."},
+                {k:"B", t:"The users are in profiles that have no access to the Account object."},
+                {k:"C", t:"The page layout assigned to these users is different than the Account owner."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** The clue is that some users don't see any of the shared accounts. A sharing rule only opens up records on an object the user can already access. Object permissions from profiles and permission sets are checked first, and sharing can never grant more than they allow. Users whose profile, and permission sets, give no Read on Account get nothing from the rule. They can't see any account at all: no tab, list views, search results or reports. The other members of the "small and diverse" group, on different profiles that include Read on Account, see the inactive accounts as expected. The fix is to grant Read on Account, ideally through a permission set assigned to the reviewers.
+
+**Why A is wrong.** Ownership doesn't matter for a criteria-based sharing rule. It shares every matching record with the group, whoever owns it and wherever the owner sits in the hierarchy. A sharing rule exists precisely to open records that the hierarchy doesn't give users.
+
+**Why C is wrong.** Page layouts arrange fields and buttons on the record page. They don't decide whether a user can see a record, so a different layout can't hide every Account from the reviewers.`,
+            sources:[
+                {l:"Tips and Hints for Sharing Data (profiles and permission sets set object permissions first; record access comes after) — Salesforce Developer Docs", u:"https://developer.salesforce.com/docs/atlas.en-us.salesforce_sharing_cheatsheet.meta/salesforce_sharing_cheatsheet/sharing_cheatsheet.htm"},
+                {l:"Control Access to Records (baseline object permissions come from profile and permission sets; OWD and sharing come after) — Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/data_security/data_security_records"},
+                {l:"Define Sharing Rules (rules extend access for Private or Public Read Only objects) — Trailhead", u:"https://trailhead.salesforce.com/en/content/learn/modules/data_security/data_security_sharing_rules"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"The finance team at Universal Containers usually does not have access to account and contact records. A finance analyst was temporarily given opportunity access for a big deal to help with tax calculation. However, she can now also access account and contact records. What is causing this issue?",
+            note:"The contacts are part of the same chain. Implicit sharing gives her read access to the opportunity's parent account, and if Contact sharing is Controlled by Parent, read access to the account lets her read its contacts. Contacts don't get access from the opportunity directly, which is why C is wrong.",
+            options:[
+                {k:"A", t:"Account records can be accessed due to implicit sharing from Opportunity."},
+                {k:"B", t:"Account records can be accessed due to Role Hierarchy."},
+                {k:"C", t:"Contact records can be accessed due to implicit sharing from Opportunity."}
+            ],
+            correct:["A"],
+            explanation:
+`**Why A is right.** Salesforce has built-in implicit sharing between an account and its child records. Parent implicit sharing gives a user read-only access to an account when they have access to one of its child opportunities, cases or contacts. Once the analyst was given access to the opportunity, she automatically got read access to its account, and nobody set that up explicitly. The contacts follow from the account: with Contact sharing set to Controlled by Parent, anyone who can read an account can read its contacts. Implicit sharing can't be switched off. To limit her access, give her access to the opportunity only for as long as needed, and remove it afterwards.
+
+**Why B is wrong.** The role hierarchy opens records upward to users above the owner. A finance analyst borrowed for one deal isn't above the sales reps who own these accounts, and nothing in the scenario changed her role. The new access started exactly when she got the opportunity, which points to implicit sharing.
+
+**Why C is wrong.** There is no implicit sharing from an opportunity to contacts. Opportunities and contacts are both children of the account, and implicit sharing only runs between a child and its parent account. Her contact access comes through the account (Controlled by Parent), not directly from the opportunity.`,
+            sources:[
+                {l:"Implicit Sharing (read-only access to the parent account for a user with access to a child opportunity) — Designing Record Access for Enterprise Scale", u:"https://developer.salesforce.com/docs/platform/draes/guide/draes-object-relationships-implicit-sharing.html"},
+                {l:"Access Grants (built-in sharing: child access gives access to the parent account, and account access gives access to its children) — Salesforce Record Access Under the Hood", u:"https://developer.salesforce.com/docs/platform/salesforce-record-access-under-the-hood/guide/uth-grants.html"},
+                {l:"Understanding Sharing (implicit sharing can't be altered) — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_bulk_sharing_understanding.htm"}
+            ]
+        },
+        {
+            topic:"Access to Other Data",
+            select:1,
+            prompt:"Sales executives at Universal Containers (UC) want to create list views to filter opportunities for large at-risk opportunities. These list views should only be available to certain executives who specialize in closing problematic deals. What should UC do to solve this requirement?",
+            options:[
+                {k:"A", t:"Share the list views with the appropriate role in the Role Hierarchy."},
+                {k:"B", t:"Share the list views with the appropriate individual users."},
+                {k:"C", t:"Share the list views with the appropriate Public Group."}
+            ],
+            correct:["C"],
+            explanation:
+`**Why C is right.** A list view can be shared with a set of users instead of everyone, and public groups are one of the supported targets, along with roles and territories. A public group holding the executives who specialize in problematic deals matches the requirement exactly. Each list view is shared once with the group, and access is then managed only through its membership. When an executive joins or leaves the specialist team, an admin updates the group and no list view needs editing. Sharing a list view only controls who can pick it. Executives still see only the opportunities their own record access allows.
+
+**Why A is wrong.** A role contains everyone assigned to it, not only the deal-closing specialists, and the specialists may sit in different roles. Sharing with a role would show the views to executives who shouldn't have them, or miss specialists in other roles. Roles reflect where someone sits in the hierarchy, not membership in a specialist team.
+
+**Why B is wrong.** Sharing each list view with individual users works, but it's the least maintainable option. Every change in the team means editing every list view, and the lists easily drift out of date.`,
+            sources:[
+                {l:"Creating Custom List Views (share with roles, territories or public groups; Manage Public List Views permission) — Salesforce Ben", u:"https://salesforceben.com/creating-custom-list-views/"},
+                {l:"Create a Custom List View (Visible to certain groups of users) — Salesforce Help", u:"https://help.salesforce.com/apex/HTViewHelpDoc?id=customviews.htm"},
+                {l:"SharedTo (sharing access for a list view or a folder) — Salesforce Metadata API", u:"https://developer.salesforce.com/docs/atlas.en-us.api_meta.meta/api_meta/meta_sharedto.htm"}
+            ]
+        },
+        {
+            topic:"Permissions to Standard Objects, Custom Objects, and Fields",
+            select:1,
+            prompt:"A banking company uses a VIP Flag in the Contact Object that they want only Private Banking Reps to see. Which approach is recommended to meet this requirement?",
+            note:"Option B is garbled in the dump: \"publish\" means picklist (change the field to a picklist, add a record type, and make the picklist field editable). Option C says profiles; today Salesforce recommends granting field access through a permission set, but the principle, field-level security, is the same.",
+            options:[
+                {k:"A", t:"Define a page layout for Contact Object and add the VIP Flag field for that layout. Remove the VIP Flag field from other layouts."},
+                {k:"B", t:"Change the type of VIP Flag field to a publish, define a new record type for the Contact Object and make the publish field available for Editing."},
+                {k:"C", t:"Set the Field Level Security for the VIP Flag field so that it is visible to Private Banking Rep Profiles."}
+            ],
+            correct:["C"],
+            explanation:
+`**Why C is right.** Field-level security is the security control for individual fields. With the VIP Flag visible (Read) only for the Private Banking Rep profile, or a permission set assigned to those reps, the field is hidden from everyone else everywhere: record pages, related lists, list views, reports, search results and the API. Other users can still work with the Contact records themselves, just without that field.
+
+**Why A is wrong.** Page layouts only decide what appears on the record page. Users who still have field access through FLS can see the VIP Flag in reports, list views, search results and the API. Salesforce says page layouts should never be used to restrict access to sensitive data.
+
+**Why B is wrong.** Changing the field to a picklist and adding a record type doesn't secure anything. Record types decide which layout and picklist values a record uses, not who can see a field, so every user with field access could still see the value. It also changes the data model without meeting the requirement.`,
+            sources:[
+                {l:"Control Access to Fields (use field-level security to be sure a user can't access a field) — Trailhead", u:"https://trailhead.salesforce.com/data_security/data_security_fields"},
+                {l:"Field Permissions (restrict access in detail pages, related lists, list views and reports) — Salesforce Help", u:"https://help.salesforce.com/HTViewHelpDoc?id=admin_fls.htm"},
+                {l:"Page layouts should never be used to restrict access to sensitive data — Salesforce Developers", u:"https://developer.salesforce.com/docs/atlas.en-us.196.0.fundamentals.meta/fundamentals/adg_simple_app_adv_page_layout.htm"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"Universal Containers (UC) delivers training and courses to students and companies. UC is implementing a Salesforce Customer Community for its students granting them a Customer Community license. As part of the community requirements, UC asked to give students access to cases that are related to their account in the UC community. What is the optimum sharing technique to achieve these requirements?",
+            options:[
+                {k:"A", t:"Use Apex sharing to share cases with the students."},
+                {k:"B", t:"Create a sharing rule to share cases with the students."},
+                {k:"C", t:"Create a sharing set to share cases with the students."}
+            ],
+            correct:["C"],
+            explanation:
+`**Why C is right.** Customer Community is a high-volume license. Its users have no roles and don't take part in the role-based sharing model, and sharing sets are the tool Salesforce provides to give them record access. A sharing set is applied to the students' profiles and holds an access mapping on Case: grant Read access where the user's Account matches the case's Account. Each student then sees all cases of their account, new students get access as soon as they are created, and nothing has to be coded or maintained.
+
+**Why A is wrong.** Apex sharing means writing and maintaining code for something declarative tools already do. On Case, Apex managed sharing with a custom sharing reason isn't available, so a trigger could only write Manual shares. High-volume users aren't covered by share rows the way role-based users are, and Salesforce points to sharing sets and share groups for them.
+
+**Why B is wrong.** High-volume users can't be added to public groups or roles and aren't included in sharing rules, so a sharing rule has no target that contains the students. Even with a license that allowed it, one rule couldn't match each student to only their own account's cases.`,
+            sources:[
+                {l:"Use Site-Specific Sharing (sharing set with a Case access mapping: user account matches case account) — Trailhead", u:"https://trailhead.salesforce.com/content/learn/projects/communities_share_crm_data/external_user_sharing"},
+                {l:"SharingSet (grants community users access to cases related to their account; licenses that support it) — Metadata API Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.api_meta.meta/api_meta/meta_sharingset.htm"},
+                {l:"A Guide to Sharing Architecture (high-volume users don't use the sharing model; use sharing sets or share groups) — Salesforce Developers", u:"https://developer.salesforce.com/page/A_Guide_to_Sharing_Architecture"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"Besides their own team accounts, sales managers at Universal Containers (UC) need Read access to all accounts of the same segment in other countries. Role Hierarchy was implemented accordingly (based on countries), but a sales manager in the U.S. is complaining that he cannot view account records of the same segment in Canada. What should UC do to grant access properly?",
+            note:"An owner-based rule shares records by who owns them, so A works when segments show in the roles or groups (for example a \"Canada - Enterprise\" role under Canada). If the segment is only a field on the Account, the same idea is done with a criteria-based rule on that field. Either way, a sharing rule is what opens access across branches of the role hierarchy.",
+            options:[
+                {k:"A", t:"Create an owner-based sharing rule to grant access to account records, that have the same segment, to all sales manager roles."},
+                {k:"B", t:"Change the Role Hierarchy and put all the sales managers in the U.S. and Canada in the same role."},
+                {k:"C", t:"Create a public group and include all accounts of the same segment, and then grant access with a permission set."}
+            ],
+            correct:["A"],
+            explanation:
+`**Why A is right.** The role hierarchy only opens records upward. A U.S. sales manager sees accounts owned by people below him in the U.S. branch, but never anything in the Canada branch, because Canada isn't below him. Access between separate branches of the hierarchy is exactly what sharing rules are for. A rule shares the segment's accounts owned in one country, Read Only, with the sales manager roles of the same segment in the other countries. It's declarative and follows role membership automatically, and each manager still sees only their own segment.
+
+**Why B is wrong.** Merging U.S. and Canadian managers into one role breaks the country-based hierarchy UC deliberately built. It still wouldn't give them each other's accounts: users in the same role don't automatically see each other's records. It also doesn't scale to the other countries.
+
+**Why C is wrong.** Public groups contain users, roles and other groups, not records, so a group can't "include all accounts". Permission sets grant object and field permissions, not access to specific records. This option combines two features that can't do what it describes.`,
+            sources:[
+                {l:"Create a Role Hierarchy (share records between separate branches and peers with sharing rules) — Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/data_security/data_security_roles"},
+                {l:"Define Sharing Rules (records owned by certain users or meeting criteria, shared with roles, territories or public groups) — Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/data_security/data_security_sharing_rules"},
+                {l:"Sharing Rule Types (owner-based and criteria-based rules) — Security Implementation Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.securityImplGuide.meta/securityImplGuide/security_sharing_rule_types.htm"},
+                {l:"Behind the Scenes of Record Ownership (no default access to records of users in the same role) — Salesforce Developers Blog", u:"https://developer.salesforce.com/blogs/engineering/2013/10/behind-the-scenes-of-record-ownership-in-salesforce"}
+            ]
+        },
+        {
+            topic:"Permissions to Standard Objects, Custom Objects, and Fields",
+            select:1,
+            prompt:"Universal Containers (UC) has created a custom Invoice object. Standard sales users at UC can see the records in search layout, but when they click to view the detail, only record name, created date, and last modified date are shown. When the system admin accesses it, he or she sees the full record detail with many more data fields. What is the likely cause of this issue?",
+            note:"Option B says the profile, but field access can also come from a permission set. The cause is that the sales users have no Read field-level security on those fields from any source.",
+            options:[
+                {k:"A", t:"A role-based sharing rule is missing and should be added for the sales user’s role to grant access to the fields."},
+                {k:"B", t:"The Sales Users profile does not have access to the remaining fields."},
+                {k:"C", t:"The page layout assigned to Sales User profile has only Read-Only access to the fields."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** The clue is which fields remain. Name, Created Date and Last Modified Date are system fields whose field-level security can't be removed, so they stay visible whatever the profile allows. Every other field, the ones whose FLS can be turned off, has disappeared. That is the pattern when the sales users' profile (and their permission sets) give no Read access to Invoice's custom fields. The fields a user sees on a detail page are the combination of page layout and field-level security, and the more restrictive setting wins. The admin sees everything because the admin profile has access to all the fields. The fix is to grant Read, or Read and Edit, on the needed fields, preferably through a permission set.
+
+**Why A is wrong.** Sharing rules control which records a user can access, not which fields. The sales users already have access to these records, since they find them in search and open the detail page. No sharing rule can reveal fields that field-level security hides.
+
+**Why C is wrong.** A read-only field on a page layout is still shown, just not editable. If the layout made the fields read-only, the sales users would still see their values. The fields here aren't displayed at all, so the cause is missing field-level security, not a read-only layout.`,
+            sources:[
+                {l:"Field-Level Security (page layouts and FLS combine; the most restrictive applies) — Security Implementation Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.224.0.securityImplGuide.meta/securityImplGuide/admin_fls.htm"},
+                {l:"Field Permissions — Salesforce Help", u:"https://help.salesforce.com/HTViewHelpDoc?id=admin_fls.htm"},
+                {l:"Control Access to Fields (some field permissions are always enabled; FLS is what truly restricts a field) — Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/data_security/data_security_fields"},
+                {l:"Limit Access to Fields (system-generated fields' security settings can't be modified) — Salesforce Fundamentals", u:"https://developer.salesforce.com/docs/atlas.en-us.200.0.fundamentals.meta/fundamentals/adg_securing_data_field_level_security_try_it_out.htm"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"Which option can be selected to share data when creating a sharing rule?",
+            options:[
+                {k:"A", t:"Roles"},
+                {k:"B", t:"Users"},
+                {k:"C", t:"Profiles"}
+            ],
+            correct:["A"],
+            explanation:
+`**Why A is right.** A sharing rule shares records with groups of users, never with individuals. The targets you can pick are roles, roles and subordinates (internal, or internal and portal), public groups, and territories where territory management is used. Roles are one of these, so they can be selected both to define whose records are shared (for an owner-based rule) and who receives the access.
+
+**Why B is wrong.** Sharing rules can't target one user picked from a list. To share a record with one person, you'd use manual sharing, a team or Apex managed sharing. To include specific users in a sharing rule, put them in a public group and share with the group.
+
+**Why C is wrong.** Profiles control object and field permissions, not record sharing, and they aren't available as sharing rule targets. Users who share a profile would have to be gathered in a public group, or matched to a role, to be targeted by a rule.`,
+            sources:[
+                {l:"Define Sharing Rules (share with groups of users defined by role, territory or public group) — Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/data_security/data_security_sharing_rules"},
+                {l:"Tips and Hints for Sharing Data (roles, roles and subordinates, public groups as sharing targets) — Salesforce", u:"https://developer.salesforce.com/docs/atlas.en-us.salesforce_sharing_cheatsheet.meta/salesforce_sharing_cheatsheet/sharing_cheatsheet.htm"},
+                {l:"Understanding Sharing (sharing rules give a role or group access; manual sharing for individuals) — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_bulk_sharing_understanding.htm"}
+            ]
+        },
+        {
+            topic:"Permissions to Standard Objects, Custom Objects, and Fields",
+            select:1,
+            prompt:"Universal Containers uses 75,000 distributors that have close to 1 million total users. Distributors need to use the community to see closing opportunities assigned to their distributor for delivery. Which license recommendation will meet distributor needs?",
+            options:[
+                {k:"A", t:"Partner Community"},
+                {k:"B", t:"Customer Community Plus"},
+                {k:"C", t:"Customer Community"}
+            ],
+            correct:["A"],
+            explanation:
+`**Why A is right.** The deciding factor is the Opportunity object. A profile or permission set can't grant an object the user's license doesn't include, and among these three Experience Cloud licenses, only Partner Community includes the sales objects (Leads, Opportunities and Campaigns). It's built for business-to-business relationships such as distributors and resellers. Partner users get roles under their partner account, so opportunities assigned to a distributor's account can be shared with that distributor's users and nobody else.
+
+**Scale consideration.** With 75,000 partner accounts, the number of partner roles matters. Keep the default of one role per partner account. Even then, 75,000 roles exceeds the default limit of 50,000 account roles for Experience Cloud users, so Salesforce Support has to raise it to 100,000. The role count doesn't change which license is needed.
+
+**Why B is wrong.** Customer Community Plus adds roles, sharing rules, and reports and dashboards to Customer Community, but it still doesn't include the sales objects. Better sharing doesn't help when the Opportunity object isn't part of the license.
+
+**Why C is wrong.** Customer Community is the high-volume, business-to-consumer license. It scales to very large user numbers, but it has no access to Opportunities and no roles, so distributors couldn't see their closing opportunities.`,
+            sources:[
+                {l:"Experience Cloud User Licenses (object access by license; Opportunities only for partner-type licenses) — Salesforce Help", u:"https://help.salesforce.com/s/articleView?id=users_license_types_communities.htm&language=en_US&type=0"},
+                {l:"Create a Partner Portal (partner users access Opportunities, Leads and Campaigns) — Trailhead", u:"https://trailhead.salesforce.com/content/learn/projects/communities_share_crm_data/create_portal_and_users"},
+                {l:"Set Up Account Roles and the Role Hierarchy (1 to 3 partner roles per account; 50,000 account roles by default, 100,000 via Support) — Trailhead", u:"https://trailhead.salesforce.com/content/learn/projects/communities_share_crm_data/account_roles_hierarchy"}
+            ]
+        },
+        {
+            topic:"Permissions to Standard Objects, Custom Objects, and Fields",
+            select:1,
+            prompt:"A company intends bring work from anywhere culture in a bid to improve productivity. Their sellers use wide variety of devices with different form factors. The company currently uses one page layout to display opportunity record details to the sellers. The Regional Vice President of Sales is complaining about incorrect alignment of data in opportunity records, making it difficult for some sellers. Which steps are recommended to rectify this?",
+            options:[
+                {k:"A", t:"Use a Visualforce override for Opportunity view action, identify the form factor onLoad action and display relevant layouts based on form factors."},
+                {k:"B", t:"Use a custom LWC override for Opportunity view action, identify form factor onLoad action and display relevant layouts based on form factors."},
+                {k:"C", t:"Use Dynamic Form to define different field sections applicable for different form factors of devices."}
+            ],
+            correct:["C"],
+            explanation:
+`**Why C is right.** Dynamic Forms breaks the single Record Detail component of the Opportunity record page into individual fields and field sections, configured in the Lightning App Builder with no code. Each section can have a visibility rule on the device form factor (desktop or phone). Sellers on a laptop get the wide multi-column sections, and sellers on a phone get sections arranged for a small screen. Dynamic Forms is supported on Opportunity and in the Salesforce mobile app, so one record page serves every device, and admins maintain it declaratively.
+
+**Why A is wrong.** A Visualforce override of the View action means custom code to detect the device and render a layout, which developers must build and maintain. It also replaces the standard Lightning record page experience instead of extending it, and Visualforce is the older UI technology. A declarative option does the same job.
+
+**Why B is wrong.** An LWC override is more modern than Visualforce but is still custom code: detecting the form factor and rendering layouts by hand. Salesforce recommends configuration before code, and Dynamic Forms' form-factor visibility rules meet this need without building or maintaining a custom component.`,
+            sources:[
+                {l:"Add Visibility Rules for Dynamic Pages (filter type Device / form factor) — Lightning App Builder, Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/lightning_app_builder/add-visibility-rules-for-dynamic-pages-lab"},
+                {l:"Get Started with Dynamic Forms — Lightning App Builder, Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/lightning_app_builder/get-started-with-dynamic-forms-lab"},
+                {l:"3 Ways to Drive Productivity with Dynamic Forms (Dynamic Forms on Mobile, device-based visibility) — Salesforce Admins blog", u:"https://admin.salesforce.com/blog/2023/3-ways-to-drive-productivity-with-dynamic-forms"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"Sales reps at Universal Containers (UC) complain about the manual activities they need to perform in order to grant access to supporting internal users (legal, engineering, finance, etc.) for customer records when they need help. In general, the sales reps involved in the deals will not change. How should an architect help UC improve sales reps' productivity?",
+            note:"A default account team belongs to each sales rep. It's added automatically to the accounts that rep creates or receives by transfer, once \"Automatically add my default account team\" is checked. So each rep, or an admin on their user record, sets up the default team once.",
+            options:[
+                {k:"A", t:"Create a permission set with View All Data and assign to supporting users."},
+                {k:"B", t:"Create a criteria-based sharing rule to grant access to other users."},
+                {k:"C", t:"Leverage default Account team."}
+            ],
+            correct:["C"],
+            explanation:
+`**Why C is right.** A default account team is a predefined list of colleagues, each with a team role and their own Account, Opportunity and Case access levels. With "Automatically add my default account team to accounts that I create or accounts that are transferred to me" checked, Salesforce adds the legal, engineering and finance members to each new account the rep owns, so the rep no longer grants access account by account. Because the people involved in each rep's deals don't change, a default team per rep fits exactly. Security stays tight: the support users get access only to that rep's accounts, at the level set for each of them.
+
+**Why A is wrong.** View All Data ignores sharing entirely. The support users could read every record of every object in the org, far beyond the customer records they help with. It's an admin-level permission and the opposite of least privilege.
+
+**Why B is wrong.** A criteria-based rule shares records by field values, not by "the accounts of the rep I support". To cover every rep's customers it would have to open broad sets of accounts to the support teams, which is more access than they need. It also records no role for each person on the account, as a team does.`,
+            sources:[
+                {l:"UserAccountTeamMember (a user's default account team and each member's access levels) — Object Reference", u:"https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/sforce_api_objects_useraccountteammember.htm"},
+                {l:"Sell as a Team (default account team per rep, added automatically or by choice) — Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/sales-team-collaboration/sell-as-a-team"},
+                {l:"Best Practices for Using Salesforce Account Teams (one default team per user, set under Advanced User Details) — Salesforce Ben", u:"https://www.salesforceben.com/best-practices-for-using-salesforce-account-teams/"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"Universal Containers (UC) has a team that analyzes customer orders looking for fraud. This team needs access to Invoice records (custom object, Private organization-wide default). UC has complex rules to control users' access. The architect recommended using Apex managed sharing to meet these requirements. Which recommendation should a developer consider when implementing the changes?",
+            options:[
+                {k:"A", t:"Use “Without Sharing” keyword to make sure record visibility will be considered."},
+                {k:"B", t:"Use “With Sharing” keyword to enforce Field-Level Security."},
+                {k:"C", t:"Use runAs system method to test different users accessing these records."}
+            ],
+            correct:["C"],
+            explanation:
+`**Why C is right.** Complex sharing rules written in Apex have to be proven with tests, from two angles. The test runs the sharing code and checks that the Invoice__Share rows are right: the user, the access level and the Apex sharing reason. Then System.runAs() switches to each test user, since that user's record sharing is enforced inside the block. The test queries the invoices as a fraud analyst who should see them and as a user who shouldn't, and asserts both results. Run on every deployment, these tests catch any change that breaks the sharing logic.
+
+**Why A is wrong.** It's backwards. without sharing makes a class ignore the running user's record sharing, so record visibility is not considered. Using it in the code that reads invoices would show every record regardless of the sharing logic.
+
+**Why B is wrong.** with sharing enforces record-level sharing, not field-level security. Field-level security needs user-mode queries, Security.stripInaccessible() or describe checks. with sharing also doesn't help verify that the Apex managed sharing grants the right users access.`,
+            sources:[
+                {l:"Using the runAs Method (change the user context in test methods so that user's sharing is enforced) — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_testing_tools_runas.htm"},
+                {l:"Use the with sharing, without sharing, and inherited sharing Keywords — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_classes_keywords_sharing.htm"},
+                {l:"Understanding Sharing (Apex managed sharing, share objects and row causes) — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_bulk_sharing_understanding.htm"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"Universal Containers implemented Sales Cloud and requested that only certain branch staff trained to sell high-risk products can create opportunities for high-risk products. How should an architect allow only specific branch staff to sell high-risk products?",
+            note:"A and B describe the same approach. A is the better answer because it names the only way to share one price book: manual sharing from the price book's Sharing button, at the Use level.",
+            options:[
+                {k:"A", t:"Set the price book OWD to View Only and share the (High Risk) price book with the trained staff via manual sharing."},
+                {k:"B", t:"Set the price book organization-wide default (OWD) to View Only and share the price book (High Risk) with the trained staff."},
+                {k:"C", t:"Set the price book OWD to View Only and share the (High Risk) price book with the trained staff via a sharing rule."}
+            ],
+            correct:["A"],
+            explanation:
+`**Why A is right.** A rep can add products to an opportunity only from a price book they can use. Price book access is record-level sharing with three defaults: No Access, View Only and Use. With the default set to View Only, nobody can use the price books any more. The High Risk price book is then shared from its Sharing button with the trained branch staff at the Use level, ideally through a public group or role so it's easy to maintain. Only they can then add high-risk products to opportunities.
+
+**Why B is wrong.** It describes the same idea but leaves out how to share, which is the point of the question. A price book can only be shared from its Sharing button, so A, which names manual sharing, is the complete answer. Also, the other price books must be shared too, since a View Only default applies to every price book.
+
+**Why C is wrong.** Price books have no sharing rules. Salesforce lists owner- and criteria-based sharing rules only for specific objects (accounts, assets, campaigns, cases, contacts, leads, opportunities, work orders and custom objects), and Price Book isn't one of them.`,
+            sources:[
+                {l:"Control Access to Price Books and Products (set the default to View Only, then share a price book at the Use level) — Trailhead", u:"https://trailhead.salesforce.com/content/learn/projects/manage-products-prices-quotes-orders/control-access-price-books-products"},
+                {l:"User can't add product to an opportunity: price book access extended with a View Only or No Access default (Knowledge 000004648) — Trailblazer Community", u:"https://trailhead.salesforce.com/trailblazer-community/feed/0D54S00000A7W1hSAF"},
+                {l:"Sharing Rule Types (criteria-based rules listed for specific objects) — Salesforce Security Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.securityImplGuide.meta/securityImplGuide/security_sharing_rule_types.htm"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"A junior account manager owns an account and creates a new opportunity to manage a complex deal. She needs the help of the product specialist and solution engineer. Given the size of this deal, she knows the account is likely to be reassigned to a senior account manager in the near future. What is the optimal way for the junior account manager to share the opportunity, given the private sharing model?",
+            options:[
+                {k:"A", t:"Opportunity Team"},
+                {k:"B", t:"Manual share on the opportunity"},
+                {k:"C", t:"Manual share on the account"}
+            ],
+            correct:["A"],
+            explanation:
+`**Why A is right.** An opportunity team is the standard way to work a deal together. The owner adds the product specialist and the solution engineer as team members, each with a team role and their own access to the opportunity (Read Only or Read/Write). The key point is the coming reassignment. When the account changes owner, the open opportunities the junior manager owns usually move with it, and the change-owner screen has a **Keep Opportunity Team** option (KeepSalesTeam in the API) that keeps the team on the opportunity. The specialists keep their access, and their roles on the deal stay visible.
+
+**Why B is wrong.** Manual shares are deleted when a record's owner changes. Once the account and its opportunities go to the senior account manager, the product specialist and solution engineer lose access, and someone has to share the opportunity with them again. Manual shares also record no role on the deal.
+
+**Why C is wrong.** It shares the wrong record and has the same problem. Sharing the account doesn't share the opportunity: opportunity access comes from opportunity sharing, not account sharing. The manual share on the account is also deleted when the account goes to the senior manager, and it would open the whole account to the specialists rather than just this deal.`,
+            sources:[
+                {l:"OwnerChangeOptions header (KeepSalesTeam keeps the opportunity team when the account owner is changed) — SOAP API Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.api.meta/api/sforce_api_header_ownerchangeoptions.htm"},
+                {l:"Protecting Force.com Custom Sharing Code (owner change deletes all manual shares) — Salesforce Developers Blog", u:"https://developer.salesforce.com/blogs/2013/02/protecting-force-com-custom-sharing-code"},
+                {l:"Keep Opportunity Team when transferring an opportunity — Trailblazer Community", u:"https://trailhead.salesforce.com/trailblazer-community/feed/0D54S00000A87G1SAJ"}
+            ]
+        },
+        {
+            topic:"Access to Other Data",
+            select:1,
+            prompt:"Sales operations at Universal Containers (UC) wants to create list views to filter opportunities for certain geographies. How should UC hide list views that are not relevant to an individual user since there will be more than 50 list views?",
+            options:[
+                {k:"A", t:"Share the list views with the appropriate individual users."},
+                {k:"B", t:"Share the list views with the appropriate queue."},
+                {k:"C", t:"Share the list views with the appropriate public group."}
+            ],
+            correct:["C"],
+            explanation:
+`**Why C is right.** A list view's visibility is set to all users or to selected groups of users: public groups, roles, roles and subordinates, or territories. For geographies, UC creates one public group per region (EMEA, APAC, North America and so on) and shares each geographic list view with the matching group. Each user then sees only their own region's views in the list view picker instead of all 50+. Membership is managed in one place: when someone joins or changes region, only their group changes and no list view is edited. A public group can also hold users from different roles or territories, which suits geographies that don't line up with the role hierarchy.
+
+**Why A is wrong.** Sharing 50+ list views user by user is the manual work UC wants to avoid, and it has to be redone whenever someone joins, leaves or changes region. List views are shared with groups of users, not set up one person at a time.
+
+**Why B is wrong.** A queue holds records waiting to be worked and takes ownership of them. It isn't one of the groups Salesforce offers as a list view share target (public groups, roles, roles and subordinates, territories), so it doesn't control who sees a list view.
+
+Sharing a list view only controls who can pick it. It doesn't open up any opportunities: users still see only the records their own access allows.`,
+            sources:[
+                {l:"SharedTo (list views can be shared to roles, roles and subordinates, and groups) — Salesforce Metadata API", u:"https://developer.salesforce.com/docs/atlas.en-us.api_meta.meta/api_meta/meta_sharedto.htm"},
+                {l:"List Share Recipients (groups, roles, territories a list view can be shared with) — Connect REST API", u:"https://developer.salesforce.com/docs/atlas.en-us.chatterapi.meta/chatterapi/connect_resources_list_share_recipients.htm"},
+                {l:"Creating Custom List Views (share with roles, territories or public groups) — Salesforce Ben", u:"https://salesforceben.com/creating-custom-list-views/"}
+            ]
+        },
+        {
+            topic:"Implications of Security Model Choice",
+            select:1,
+            prompt:"Universal Containers (UC) operates worldwide, with offices in more than 100 regions in 10 different countries, and has established a very complex Role Hierarchy to control data visibility. In the new fiscal year, UC is planning to reorganize the roles and reassign account owners. Which feature should an architect recommend to avoid problems with this operation?",
+            note:"Parallel Sharing Rule Recalculation comes from older versions of Salesforce's \"Tools for Large-Scale Realignments\" guide. The current guide highlights Deferred Sharing Calculation (and granular locking) for the same job. A is still the only option that deals with sharing recalculation.",
+            options:[
+                {k:"A", t:"Parallel Sharing Rule recalculation"},
+                {k:"B", t:"Partition data using Divisions"},
+                {k:"C", t:"Skinny table"}
+            ],
+            correct:["A"],
+            explanation:
+`**Why A is right.** Reorganizing a complex role hierarchy and moving accounts to new owners are the operations that trigger heavy sharing recalculation. Group membership changes, implicit sharing on account children, and re-evaluation of every sharing rule whose source or target roles move can all run long, hit timeouts or be killed during a Salesforce release. Parallel sharing rule recalculation, listed in Salesforce's "Tools for Large-Scale Realignments", runs the recalculation asynchronously and splits it into several threads at once, so a large realignment finishes faster and more reliably. It was enabled through Salesforce Support. In practice it is combined with Deferred Sharing Calculation: suspend the calculations, make all the role and ownership changes, then resume and recalculate in a maintenance window.
+
+**Why B is wrong.** Divisions partition the data of large deployments so that searches, list views and reports scan fewer records. They don't reduce the sharing recalculation caused by role changes and ownership transfers.
+
+**Why C is wrong.** A skinny table copies frequently used fields so that read-only operations such as reports, list views and SOQL avoid joins. The risk here comes from writes to the sharing tables (role reorganization and owner changes), which a skinny table doesn't affect.`,
+            sources:[
+                {l:"Designing Record Access for Enterprise Scale (Tools for Large-Scale Realignments: Parallel Sharing Rule Recalculation, Deferred Sharing Maintenance) — Salesforce PDF, v228", u:"https://resources.docs.salesforce.com/228/latest/en-us/sfdc/pdf/draes.pdf"},
+                {l:"Tools for large-scale realignments (parallel sharing rule recalculation: asynchronous, multiple threads) — Pandey at CRM", u:"https://pandeyatcrm.blogspot.com/2020/07/tools-for-large-scale-realignments-most.html"},
+                {l:"Deferred Sharing Calculations (suspend group membership and sharing rule calculations, resume in a maintenance window) — Salesforce Developers", u:"https://developer.salesforce.com/docs/platform/draes/guide/draes-tools-deferred-sharing-maintenance.html"},
+                {l:"Divisions (partitioning data to reduce records returned by queries and reports) — Salesforce Large Data Volumes Best Practices", u:"https://developer.salesforce.com/docs/platform/salesforce-large-data-volumes-bp/guide/ldv-deployments-infrastructure-divisions.html"},
+                {l:"Skinny Tables (speed up read-only operations such as reports) — Salesforce Large Data Volumes Best Practices", u:"https://developer.salesforce.com/docs/platform/salesforce-large-data-volumes-bp/guide/ldv-deployments-infrastructure-skinny-tables.html"}
+            ]
+        },
+        {
+            topic:"Permissions to Standard Objects, Custom Objects, and Fields",
+            select:1,
+            prompt:"A consulting company uses the Salesforce mobile app for its field consultants and uses Case object to track customer specific consulting done by field consultants. The company also has a large number of customer service representatives who takes calls from customers on company issued desktops and uses case object to track customer issues and grievances. The company would like to capture images of customer site captured by field consultants while they are editing the case record during customer site visit. The Director of IT wants to minimize customization and promote reusability of code artifacts wherever possible. What recommendations should an architect give to the company to implement the image capture requirement, while ensuring customer that the service rep can continue to use same lightning pages they were trained to use?",
+            options:[
+                {k:"A", t:"Use Lightning Component as an override for “Edit” action on lightning experience allowing image capture feature. Detect the form factor of the device and redirect the user to the default not overridden view."},
+                {k:"B", t:"Create a separate button “Edit in Mobile”, which opens a custom lightning component that will allow field consultants to add an image. No change required for desktop users."},
+                {k:"C", t:"Use Lightning Component as an override for “Edit” action on mobile view allowing image capture feature. No Change required for desktop users."}
+            ],
+            correct:["C"],
+            explanation:
+`**Why C is right.** Standard action overrides are set per experience. On the Case object's Buttons, Links, and Actions page, the Edit action has separate override settings for Salesforce Classic, Lightning Experience and mobile (the Salesforce mobile app). Set only the mobile override to a Lightning component that implements lightning:actionOverride and adds image capture, and leave Lightning Experience on the standard behavior. Field consultants editing a Case in the mobile app get the photo-capture edit screen, while the desktop service reps keep the standard Case pages they were trained on. The only custom code is one component, and there's no device-detection logic.
+
+**Why A is wrong.** Overriding Edit in Lightning Experience sends the desktop reps through the custom component too, which then has to detect the form factor and redirect them. That's extra custom code, an extra hop on every desktop edit, and a risk of changing what the reps were trained on. It's unnecessary, because the platform already lets you override Edit for mobile only.
+
+**Why B is wrong.** A separate "Edit in Mobile" button leaves the standard Edit action in place, so consultants can still edit without image capture and have to remember to use the other button. The button still needs a custom component behind it. Field consultants and service reps share the Case object, so the button would also have to be kept off the desktop pages to keep them unchanged.`,
+            sources:[
+                {l:"Standard Actions and Overrides Basics (overrides per Salesforce Classic, Lightning Experience, and mobile) — Lightning Aura Components Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.lightning.meta/lightning/components_using_lex_s1_action_overrides_basics.htm"},
+                {l:"Override a Standard Action with an Aura Component — Lightning Aura Components Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.lightning.meta/lightning/components_using_lex_s1_action_overrides_create.htm"},
+                {l:"ActionOverride (formFactor: Large = Lightning Experience desktop, Small = Salesforce mobile app) — Metadata API Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.api_meta.meta/api_meta/actionoverride.htm"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"Universal Containers (UC) uses a custom Lightning component with an Apex class to display shipment information (custom object, Private organization-wide default). UC sales managers are complaining about two important points: Shipment records that belong to their teams can be seen by other users. Shipment amount should be visible only by managers, but sales reps are able to view it. Which feature did the development team miss that is causing the problems?",
+            note:"This is the single-answer version of the \"Choose two\" question, whose answers are with sharing and isAccessible(). Here the with sharing option is replaced by \"isShareable keyword\", which doesn't exist in Apex. That leaves A as the only real feature among the options. A fixes the Shipment amount complaint; the record visibility complaint also needs the class declared with sharing.",
+            options:[
+                {k:"A", t:"Use isAccesible() method in Apex classes to check field accessibility."},
+                {k:"B", t:"Use runAs in test class to enforce user permissions and field-level permissions."},
+                {k:"C", t:"Use isShareable keyword in Apex classes to assure record visibility."}
+            ],
+            correct:["A"],
+            explanation:
+`**Why A is right.** Lightning components don't enforce field-level security on their own when an Apex controller returns the data. The class has to check it, for example with the isAccessible() method on the field's describe result, before returning the Shipment amount. With that check, and field-level security that makes the amount visible only to managers, sales reps no longer get the amount. That fixes the second complaint. The first complaint, team records visible to other users despite the Private default, also needs the class declared with sharing so that its queries respect the user's record access. That keyword isn't among these options, so A is the only one that names a real feature the developers missed. Today, WITH USER_MODE queries enforce sharing and field-level security together.
+
+**Why B is wrong.** System.runAs() works only in test methods. It runs a test as a given user to verify access. It doesn't enforce anything in the production code that the component calls, which is where both problems are.
+
+**Why C is wrong.** Apex has no isShareable keyword. Record visibility in Apex is enforced with the with sharing keyword (or inherited sharing) or with user-mode database operations.`,
+            sources:[
+                {l:"Securing Data in Apex Controllers (with sharing sets record-level security only; check FLS yourself) — Lightning Aura Components Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.lightning.meta/lightning/apex_crud_fls.htm"},
+                {l:"Enforce Object and Field Permissions (isAccessible and other describe checks) — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_classes_perms_enforcing.htm"},
+                {l:"Using the with sharing, without sharing, and inherited sharing Keywords — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_classes_keywords_sharing.htm"},
+                {l:"Using the runAs Method — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_testing_tools_runas.htm"}
+            ]
+        },
+        {
+            topic:"Implications of Security Model Choice",
+            select:1,
+            prompt:"Universal Containers (UC) operates worldwide, with offices in more than 100 regions in 10 different countries, and has established a very complex Role Hierarchy to control data visibility. In the new fiscal year, UC is planning to reorganize the roles and reassign account owners. Which feature should an architect recommend to avoid problems with this operation?",
+            note:"Salesforce calls the feature Deferred Sharing Calculation (Setup > Defer Sharing Calculations), not \"Deferred Sharing Recalculation\". It covers both group membership calculation and sharing rule calculation.",
+            options:[
+                {k:"A", t:"Deferred Sharing Recalculation"},
+                {k:"B", t:"Partition data using Divisions"},
+                {k:"C", t:"Skinny table"}
+            ],
+            correct:["A"],
+            explanation:
+`**Why A is right.** Reorganizing a complex role hierarchy and moving accounts to new owners are the changes that trigger heavy sharing recalculation: group membership changes (roles, groups, territories) and re-evaluation of the sharing rules whose source or target roles move. Done during working hours, this can run for a long time or time out. Deferred Sharing Calculation lets an administrator suspend group membership and sharing rule calculations, make all the role and ownership changes in one pass, then resume the calculations and run a full sharing rule recalculation in a maintenance window, for example overnight or over a weekend. Some calculations can't be deferred, and group membership locking still applies, so the process should be tested first in a recently refreshed full sandbox.
+
+**Why B is wrong.** Divisions partition the data of large deployments so that searches, list views and reports scan fewer records. They don't reduce the sharing recalculation caused by role changes and ownership transfers.
+
+**Why C is wrong.** A skinny table copies frequently used fields so that read-only operations such as reports, list views and SOQL avoid joins. The risk here comes from writes to the sharing tables (role reorganization and owner changes), which a skinny table doesn't affect.`,
+            sources:[
+                {l:"Deferred Sharing Calculations (suspend group membership and sharing rule calculations, resume in a maintenance window) — Salesforce Developers", u:"https://developer.salesforce.com/docs/platform/draes/guide/draes-tools-deferred-sharing-maintenance.html"},
+                {l:"Defer Sharing Calculation — Salesforce Large Data Volumes Best Practices", u:"https://developer.salesforce.com/docs/platform/salesforce-large-data-volumes-bp/guide/ldv-deployments-techniques-deferred-sharing-calculation.html"},
+                {l:"Divisions (partitioning data to reduce records returned by queries and reports) — Salesforce Large Data Volumes Best Practices", u:"https://developer.salesforce.com/docs/platform/salesforce-large-data-volumes-bp/guide/ldv-deployments-infrastructure-divisions.html"},
+                {l:"Skinny Tables (speed up read-only operations such as reports) — Salesforce Large Data Volumes Best Practices", u:"https://developer.salesforce.com/docs/platform/salesforce-large-data-volumes-bp/guide/ldv-deployments-infrastructure-skinny-tables.html"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"Universal Containers (UC) has a custom object to track the internal net promoter score (NPS) for all of its employees. The manager is in the role above the owner and there are no sharing rules on the object. How should UC ensure that NPS records cannot be accessed by the owner's manager?",
+            note:"Option B says \"Access Using Hierarchies\". In Setup the checkbox is called Grant Access Using Hierarchies, and it can be cleared only on custom objects.",
+            options:[
+                {k:"A", t:"Remove Create, Read, Edit, and Delete from Manager profiles and permission sets."},
+                {k:"B", t:"Set organization-wide default to Private and uncheck the Access Using Hierarchies option for the NPS object."},
+                {k:"C", t:"Use Apex sharing to remove NPS object share records for Manager profiles."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** With no sharing rules on the object, managers can see their team's NPS records only through the role hierarchy, which gives users above a record owner the same access as the owner. For a custom object that behavior is controlled by the Grant Access Using Hierarchies checkbox in the organization-wide defaults. With the default set to Private and the checkbox cleared, only the owner (and users with administrative permissions) can access each NPS record. Managers get nothing from their place in the hierarchy, while everyone keeps full use of their own records. Managers must also not hold View All or Modify All on the object, or View All Data or Modify All Data, because those permissions ignore the sharing model.
+
+**Why A is wrong.** Removing CRUD from manager profiles would stop managers from using the NPS object at all, including their own NPS records, since they are employees too. That's object-level security used to solve a record-level problem. Permission sets also can't take away access a profile grants; they only add permissions.
+
+**Why C is wrong.** Role hierarchy access isn't stored as share records. Salesforce works it out at runtime, so there are no manager share rows for Apex to delete. Apex managed sharing adds access with share records; it can't remove access that comes from the hierarchy. It would also be a custom build for something one checkbox handles.`,
+            sources:[
+                {l:"Locking Down Record Access in Salesforce (Private plus deselect Grant Access Using Hierarchies on a custom object) — Salesforce Developers Blog", u:"https://developer.salesforce.com/blogs/2013/12/locking-down-record-access-in-salesforce"},
+                {l:"Create a Role Hierarchy (Grant Access Using Hierarchies can be disabled for custom objects) — Trailhead", u:"https://trailhead.salesforce.com/data_security/data_security_roles"},
+                {l:"Understanding Sharing (role hierarchy access is derived at runtime and not stored in sharing records) — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/api/apex_bulk_sharing_understanding.htm"},
+                {l:"Permission sets add object access but cannot remove it — Trailblazer Community", u:"https://trailhead.salesforce.com/trailblazer-community/feed/0D5KX00000j8tmz0AA"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"Universal Containers (UC) sales managers are complaining that they cannot access their teams' Shipment records (a custom object). Initially, the admin suggested that this is happening due to a misconfigured Role Hierarchy (Shipment organization-wide default is Private). After investigation, they determined the Role Hierarchy for these users is correct. What is the reason why UC sales managers are unable to see shipment records?",
+            options:[
+                {k:"A", t:"The Grant Access Using Hierarchies option on Shipment Sharing Settings was incorrectly disabled by the admin."},
+                {k:"B", t:"The Ownership-based sharing rule for Shipment was incorrectly disabled by the admin."},
+                {k:"C", t:"The Role Hierarchy implicit sharing was incorrectly disabled by the admin."}
+            ],
+            correct:["A"],
+            explanation:
+`**Why A is right.** With a Private default, managers normally see their team's Shipment records through the role hierarchy, which gives users above a record owner the same access as the owner. For custom objects that inheritance is controlled by the Grant Access Using Hierarchies checkbox in the organization-wide defaults (Setup > Sharing Settings). It's on by default but can be cleared for custom objects. If the role hierarchy itself is correct and managers still can't see their subordinates' Shipments, the most likely cause is that someone cleared that checkbox for Shipment. Selecting it again restores managers' access.
+
+**Why B is wrong.** Managers don't need a sharing rule to see their own team's records, because the role hierarchy already provides that access. Sharing rules exist to extend access sideways to users outside the owner's branch. Sharing rules also can't be "disabled"; they exist or they're deleted.
+
+**Why C is wrong.** Implicit sharing is the built-in access between accounts and their child records (contacts, opportunities, cases) and from those children back up to the parent account. It isn't role hierarchy access, it doesn't apply to a custom Shipment object, and it can't be turned off by an admin.`,
+            sources:[
+                {l:"Create a Role Hierarchy (Grant Access Using Hierarchies can be disabled for custom objects) — Trailhead", u:"https://trailhead.salesforce.com/data_security/data_security_roles"},
+                {l:"Locking Down Record Access in Salesforce (Private plus deselect Grant Access Using Hierarchies on a custom object) — Salesforce Developers Blog", u:"https://developer.salesforce.com/blogs/2013/12/locking-down-record-access-in-salesforce"},
+                {l:"Understanding Sharing (role hierarchy access is derived at runtime and not stored in sharing records) — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/api/apex_bulk_sharing_understanding.htm"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"Which functionality does the system method \"runAs()\" verify when writing test methods?",
+            note:"This is the classic answer. Older Apex Developer Guides said runAs \"doesn't enforce user permissions or field-level permissions, only record sharing.\" Now that Apex runs in user mode by default (API 67.0), the current guide says a runAs block enforces the user's sharing rules and object- and field-level permissions, so in a current org all three options are correct. A stays the exam answer.",
+            options:[
+                {k:"A", t:"Enforcement of a user's record sharing"},
+                {k:"B", t:"Enforcement of a user's Field-Level Security"},
+                {k:"C", t:"Enforcement of a user's permissions"}
+            ],
+            correct:["A"],
+            explanation:
+`**Why A is right.** System.runAs() is the test-only method that switches the user context so that the user's record sharing is enforced. The test creates or picks a user, runs code inside the runAs block, and checks which records that user can see or change. Inside the block the running user's sharing applies even if the test class is declared without sharing. That makes it the standard tool for proving that sharing rules, the role hierarchy, teams or Apex managed sharing give the right users access.
+
+**Why B is wrong.** Historically, runAs didn't enforce field-level security. Apex code ran in system mode, and FLS had to be checked explicitly (describe calls, WITH SECURITY_ENFORCED, stripInaccessible). Since API 67.0 Apex runs in user mode by default, which is why the current guide also mentions field-level permissions. Without that, runAs itself only switched the record-sharing context.
+
+**Why C is wrong.** For the same reason, runAs didn't enforce the user's object or user permissions in the classic behavior, only their record sharing. The exam's answer stays A.`,
+            sources:[
+                {l:"Using the runAs Method (classic: doesn't enforce user permissions or field-level permissions, only record sharing) — Apex Developer Guide, v228", u:"https://developer.salesforce.com/docs/atlas.en-us.228.0.apexcode.meta/apexcode/apex_testing_tools_runas.htm"},
+                {l:"Using the runAs Method (current: sharing rules and object- and field-level permissions enforced) — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_testing_tools_runas.htm"},
+                {l:"Set an Access Mode for Database Operations (user mode by default) — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_classes_enforce_usermode.htm"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"Universal Containers (UC) wants to reduce the amount of redundant leads entered into the system. UC also wants to ensure that leads are only edited/reassigned by the lead owner. Which organization-wide default (OWD) approach should be recommended to help UC implement these requirements?",
+            options:[
+                {k:"A", t:"Implement a Private OWD on Lead."},
+                {k:"B", t:"Implement a Public Read-Only OWD on Lead."},
+                {k:"C", t:"Implement a Public Read-Only/Transfer OWD on Lead."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** The two requirements pull in different directions, and Public Read Only meets both. To cut redundant leads, users have to be able to find leads that already exist before they create new ones, in searches, list views, reports and duplicate checks. Public Read Only lets every user view all leads. Only the owner (plus users above the owner in the role hierarchy and administrators) can edit a lead or change its owner, so the second requirement is met too.
+
+**Why A is wrong.** With a Private default each rep sees only their own leads (and their subordinates'). They can't see that a colleague already has the same lead, so duplicates keep being created. Private protects editing but fails the main goal.
+
+**Why C is wrong.** There's no "Public Read-Only/Transfer" setting. The lead defaults are Private, Public Read Only, Public Read/Write and Public Read/Write/Transfer. The transfer level lets every user reassign any lead regardless of owner, which is the opposite of what UC wants.`,
+            sources:[
+                {l:"Lead Implementation Guide (lead sharing models: Public Read/Write/Transfer, Public Read/Write, Public Read Only, Private) — Salesforce PDF", u:"https://resources.docs.salesforce.com/242/latest/en-us/sfdc/pdf/salesforce_lead_implementation_guide.pdf"},
+                {l:"Control Access to Records (Public Read Only: all users view, only the owner and users above edit) — Data Security, Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/data_security/data_security_records"},
+                {l:"Tips and Hints for Sharing Data (read access for all, editing restricted to owners) — Salesforce", u:"https://developer.salesforce.com/docs/atlas.en-us.salesforce_sharing_cheatsheet.meta/salesforce_sharing_cheatsheet/sharing_cheatsheet.htm"}
+            ]
         }
     ];
 
