@@ -2413,6 +2413,701 @@ Sharing a list view only controls who can pick it. It doesn't open up any opport
                 {l:"Control Access to Records (Public Read Only: all users view, only the owner and users above edit) — Data Security, Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/data_security/data_security_records"},
                 {l:"Tips and Hints for Sharing Data (read access for all, editing restricted to owners) — Salesforce", u:"https://developer.salesforce.com/docs/atlas.en-us.salesforce_sharing_cheatsheet.meta/salesforce_sharing_cheatsheet/sharing_cheatsheet.htm"}
             ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"GlobalTech Manufacturing has a Private sharing model for its Equipment_Contract__c object. A team of internal compliance officers, who are distributed across different departments and regions, needs access to all high-value contracts (those with a total value exceeding $5,000,000). These compliance officers should not have access to lower-value contracts. What is the most efficient solution to grant this targeted access?",
+            note:"Option C keeps the dump's typos \"Sharing-Rule\" and \"Equipment-Contract__c\" (meaning sharing rule and Equipment_Contract__c). Option A's \"default Contract Team\" doesn't exist: Salesforce has default teams only for accounts, opportunities and cases, not custom objects.",
+            options:[
+                {k:"A", t:"Add all Compliance Officers to the default Contract Team so they are automatically added to every high-value contract."},
+                {k:"B", t:"Position the Compliance Officers at the highest level of the Role Hierarchy to give them visibility into all Contract records."},
+                {k:"C", t:"Create a criteria-based Sharing-Rule on Equipment-Contract__c that shares records with a Public Group containing all Compliance Officers when the Contract Value exceeds $5,000,000."}
+            ],
+            correct:["C"],
+            explanation:
+`**Why C is right.** A criteria-based sharing rule shares records based on a field value instead of the owner, and custom objects support it. A rule on Equipment_Contract__c with the criterion Contract Value greater than 5,000,000 shares those contracts, Read Only for example, with a public group of compliance officers. A public group fits a team spread across departments and regions, because its members don't have to share a role. Salesforce applies the rule automatically as records change: a contract that rises above the threshold is shared, and one that drops below loses the share. Every lower-value contract stays private to the officers. It's all declarative, with no code or manual steps.
+
+**Why A is wrong.** Default teams exist only for accounts, opportunities and cases, not for a custom contract object. Even on objects that have them, a default team is added to records based on who owns them, not on the record's value, so it couldn't limit access to contracts over $5,000,000.
+
+**Why B is wrong.** At the top of the role hierarchy, the officers would inherit access to every record owned by users below them, including the lower-value contracts they mustn't see. It also distorts the role hierarchy, which should reflect who manages whom.`,
+            sources:[
+                {l:"Dynamic Data Sharing (criteria-based rule on a value shared with a public group) — Salesforce Developers Blog", u:"https://developer.salesforce.com/blogs/engineering/2013/01/dynamic-data-sharing-on-force-com"},
+                {l:"Sharing Rule Types (criteria-based rules use record values, not owners; available for custom objects) — Security Implementation Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.securityImplGuide.meta/securityImplGuide/security_sharing_rule_types.htm"},
+                {l:"Create a Role Hierarchy (users above a role inherit access to records owned below it) — Data Security, Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/data_security/data_security_roles"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"PharmaGlobal Inc. has implemented a role hierarchy based on geographic regions (North America, Europe, Asia-Pacific). Regional sales managers need read access to Account records that share the same therapeutic area (e.g., Oncology) in other regions. A sales manager in North America is unable to view Oncology accounts owned by their counterpart in Europe. The Account OWD is Private. How should the system be configured to grant the required cross-region access?",
+            note:"Option B mixes two rule types. An owner-based rule shares records by who owns them (role or group), not by a field value. A rule that shares accounts by the therapeutic area field is a criteria-based rule. Either way, a sharing rule is what opens access across branches of the role hierarchy, so B is still the answer.",
+            options:[
+                {k:"A", t:"Modify the Role Hierarchy to place all Regional Sales Managers into a single, shared Role to eliminate geographic barriers."},
+                {k:"B", t:"Create an owner-based Sharing Rule that shares Account records with Regional Manager Roles based on the therapeutic area Field Value."},
+                {k:"C", t:"Create a Public Group containing all Regional Manager and manually share all Oncology Accounts with that group."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** The role hierarchy only opens records upward. A North America manager sees accounts owned by people below them in the North America branch, but never accounts in the Europe branch, because Europe isn't below them. Access between separate branches of the hierarchy is what sharing rules are for. A rule on Account with the criterion therapeutic area = Oncology (one per area) shares those accounts, Read Only, with the regional manager roles. It's declarative and keeps up as accounts are created or reclassified, and it doesn't touch the geographic hierarchy.
+
+**Why A is wrong.** Merging all regional managers into one role breaks the geographic hierarchy PharmaGlobal deliberately built, along with the reporting and access that depend on it. It still wouldn't give them each other's accounts: users in the same role don't automatically see each other's records.
+
+**Why C is wrong.** The public group is fine as a target, but manually sharing every Oncology account doesn't scale. New accounts would have to be shared by hand, a reclassified account would keep its old share, and manual shares are removed when an account changes owner. A criteria-based sharing rule does the same thing automatically.`,
+            sources:[
+                {l:"Create a Role Hierarchy (share records between separate branches and peers with sharing rules) — Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/data_security/data_security_roles"},
+                {l:"Define Sharing Rules (records owned by certain users or meeting criteria, shared with roles, territories or public groups) — Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/data_security/data_security_sharing_rules"},
+                {l:"Sharing Rule Types (owner-based and criteria-based rules) — Security Implementation Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.securityImplGuide.meta/securityImplGuide/security_sharing_rule_types.htm"},
+                {l:"Behind the Scenes of Record Ownership (no default access to records of users in the same role) — Salesforce Developers Blog", u:"https://developer.salesforce.com/blogs/engineering/2013/10/behind-the-scenes-of-record-ownership-in-salesforce"}
+            ]
+        },
+        {
+            topic:"Implications of Security Model Choice",
+            select:1,
+            prompt:"HopeFoundation is a Non-Profit organization with over 25,000,000 donor records (Accounts). The organization assigned these accounts to fundraising representatives based on geographic regions. Each fundraising representative ended up owning more than 60,000 donor accounts. The fundraising team started experiencing significant system performance degradation, particularly when loading dashboards and running reports. What is the most likely cause of this performance issue?",
+            options:[
+                {k:"A", t:"The fundraising representatives lack proper access to the Accounts assigned to them."},
+                {k:"B", t:"The system is experiencing Account ownership data skew due to high volume of Records by individual Users."},
+                {k:"C", t:"The Organization-Wide Default Sharing Settings are incorrectly configured, causing excessive Sharing recalculation."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** Ownership data skew is when a single user owns more than 10,000 records of an object. Each fundraising representative owns over 60,000 accounts, six times that threshold. With so much data under one owner, every change that touches sharing (an account changing owner, a rep moving in the role hierarchy, a change to a group or sharing rule involved) makes Salesforce update a very large number of rows in the sharing tables. Those long operations and the locking they cause slow down everything around them, including reports and dashboards over the same data. Spreading the accounts across more owners, or giving the heavy owners no role (or a role at the top of the hierarchy), reduces the problem.
+
+**Why A is wrong.** The reps own the accounts, so they have full access to them. Access is how the model is supposed to work; the problem is how many records each owner holds.
+
+**Why C is wrong.** Nothing suggests the defaults are misconfigured; a Private Account default is normal. Sharing recalculation is a symptom, and what makes it heavy here is the concentration of ownership, not the default setting itself.`,
+            sources:[
+                {l:"Ownership Data Skew — Designing Record Access for Enterprise Scale", u:"https://developer.salesforce.com/docs/atlas.en-us.draes.meta/draes/draes_group_membership_data_skew.htm"},
+                {l:"Architect Salesforce Record Ownership Skew for Peak Performance — Salesforce Developers Blog", u:"https://developer.salesforce.com/blogs/2012/06/architect-salesforce-record-ownership-skew-for-peak-performance-in-large-data-volume-environments"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"Apex Consulting Group needs to implement record-level access controls with the following requirements: Consultants can view all Account records but can only edit their own records. Practice Managers can view all Account records but can only edit records belonging to their team members. Support Staff can view all Account records except those with a Record Type of \"Prospect\" (which should be completely hidden). What Organization-Wide Default setting should the architect recommend as the foundation for this security model?",
+            options:[
+                {k:"A", t:"Private"},
+                {k:"B", t:"Public Read Only"},
+                {k:"C", t:"Public Read/Write"}
+            ],
+            correct:["A"],
+            explanation:
+`**Why A is right.** The organization-wide default sets the minimum access everyone has, and sharing rules, the role hierarchy and teams can only add access on top of it, never take it away. The decisive requirement is the Support Staff one: Prospect accounts must be completely hidden from them. Only a Private default allows that. The rest is built on top of it. A sharing rule shares all accounts Read Only with the consultant and practice manager roles (or a public group), so they can view everything while each user still edits only what they own. The role hierarchy gives practice managers, placed above their consultants, edit access to their team members' accounts. A criteria-based sharing rule on Record Type not equal to Prospect shares the other accounts Read Only with Support Staff; criteria-based rules support record types, so Prospect accounts are never shared with them.
+
+**Why B is wrong.** Public Read Only would meet the consultant and manager requirements on its own, but it gives every internal user read access to every account, Prospects included. Nothing can later hide those accounts from Support Staff, because sharing can't restrict below the default.
+
+**Why C is wrong.** Public Read/Write lets everyone edit every account, which breaks the "edit only their own records" and "only their team's records" rules. It would also expose Prospects to Support Staff.`,
+            sources:[
+                {l:"Control Access to Records (org-wide defaults set the baseline; sharing only opens access) — Data Security, Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/data_security/data_security_records"},
+                {l:"Sharing Rule Types (criteria-based rules support record types) — Security Implementation Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.securityImplGuide.meta/securityImplGuide/security_sharing_rule_types.htm"},
+                {l:"Create a Role Hierarchy (managers access records owned by users below them) — Data Security, Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/data_security/data_security_roles"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"TechDistributors Inc. has implemented a Customer Community using Customer Community Plus licenses for its network of dealers. Dealers have part-time agents who work for multiple dealer accounts simultaneously. These agents need access to all dealer Accounts they are associated with, regardless of which dealer they are currently representing. What should be configured to grant agents access to multiple distributor accounts?",
+            note:"The prompt says both \"dealer\" and \"distributor\" accounts; they're the same accounts. A sharing set used to be thought of as a high-volume (Customer Community) feature, but sharing sets now also work with Customer Community Plus and Partner Community licenses.",
+            options:[
+                {k:"A", t:"Create a Sharing Set that shares dealer Accounts with Agents based on the Account Contact Relationship."},
+                {k:"B", t:"Create criteria-based Sharing Rules to share dealer Accounts with Agent based on Account attributes."},
+                {k:"C", t:"Implement Apex managed Sharing to create AccountShare records for each Agent-dealer Relationship"}
+            ],
+            correct:["A"],
+            explanation:
+`**Why A is right.** Each agent's contact record is a direct contact of one dealer account and can be linked to the other dealers through Contacts to Multiple Accounts, the Account Contact Relationship. A sharing set grants community users access to records related to their account or contact. Its access mapping can use Contact.RelatedAccount, which matches every account related to the user's contact through those relationships. With that mapping on Account, each agent automatically gets access to all the dealer accounts they're associated with, and loses it when a relationship is removed. Sharing sets are available for Customer Community Plus licenses, and the setup is declarative.
+
+**Why B is wrong.** A criteria-based rule shares records by field values with whole roles or groups. It can't express "the accounts this particular agent is related to", so every agent in the target group would see every matching dealer, not just their own. Keeping that per agent would mean one rule and one group per agent, which doesn't scale.
+
+**Why C is wrong.** Apex managed sharing could create an AccountShare for each agent-dealer pair, but it's custom code to build, test and maintain: triggers on the relationships, plus cleanup when they change. That isn't needed when a declarative sharing set already maps access from the Account Contact Relationship.`,
+            sources:[
+                {l:"SharingSet (licenses include Customer Community Plus; access mapping via Contact.RelatedAccount) — Metadata API Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.api_meta.meta/api_meta/meta_sharingset.htm"},
+                {l:"Configure External User Sharing (sharing sets and access mappings) — Trailhead", u:"https://trailhead.salesforce.com/content/learn/projects/communities_share_crm_data/external_user_sharing"},
+                {l:"Salesforce Experience Cloud Sharing Model: A Deep Dive for Admins (sharing sets as a bridge to related records) — Salesforce Ben", u:"https://www.salesforceben.com/salesforce-experience-cloud-sharing-model-a-deep-dive-for-admins/"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"FleetLogistics Partners operates a Partner Community for its 300 delivery partners. Customer Accounts are assigned to a specific delivery partner. The custom Delivery_Record__c object has a Private OWD. All users belonging to a delivery partner need access to Delivery_Record__c records for all customers assigned to that partner. How should the architect grant this access to partner community users?",
+            note:"Option A keeps the dump's typos \"shared\" (shares) and \"ont he\" (on the). B is the exam's intended answer, matching the UC \"200 distributors\" version. In a real org, Salesforce allows only 50 criteria-based sharing rules per object, so one rule per partner wouldn't fit 300 partners. A real design would add a Partner Account lookup on Delivery_Record__c and use a sharing set (sharing sets now support Partner Community), or Apex managed sharing.",
+            options:[
+                {k:"A", t:"Create a Sharing Set for the Partner Profile that automatically shared Delivery_Record__c records based ont he relationship between the Delivery_Record__c and the assigned Customer Account."},
+                {k:"B", t:"Create a criteria-based Sharing Rule that shares Delivery_Record__c records matching a partner identifier with the Partner Role in the Role Hierarchy."},
+                {k:"C", t:"Create an ownership-based Sharing Rule that shares Delivery_Record__c records with a Public Group containing all Partner Users."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** Partner Community users have roles. When partner users are created on a partner account, Salesforce creates that account's partner roles in the role hierarchy, and every user at that delivery partner sits in them. A criteria-based sharing rule matches each delivery record to its partner (a partner identifier field on Delivery_Record__c) and shares it with that partner's role, so every user at the partner gets access. Criteria-based rules don't depend on who owns the record, and sharing rules work for external users with roles just as they do for internal users.
+
+**Why A is wrong.** A sharing set matches the community user's own account or contact to a lookup on the target record. Here a delivery record points to the customer account, not to the partner's account, and the partner link sits one step further away, on the customer account. The mapping described ("relationship with the assigned Customer Account") would match the customer account, which isn't the partner user's account, so it wouldn't grant the access.
+
+**Why C is wrong.** A rule that shares delivery records with a group containing every partner user would give all 300 partners access to each other's deliveries. The requirement is that each partner sees only its own customers' records.`,
+            sources:[
+                {l:"Use Sharing Rules for External Users — Trailhead", u:"https://trailhead.salesforce.com/content/learn/projects/communities_share_crm_data/sharing_rules"},
+                {l:"SharingSet (access mappings match the user's account or contact to a field on the target object) — Metadata API Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.api_meta.meta/api_meta/meta_sharingset.htm"},
+                {l:"Sharing Rule Types (criteria-based rules; limits per object) — Security Implementation Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.securityImplGuide.meta/securityImplGuide/security_sharing_rule_types.htm"},
+                {l:"Platform Sharing Architecture — Salesforce Architects", u:"https://architect.salesforce.com/fundamentals/platform-sharing-architecture"}
+            ]
+        },
+        {
+            topic:"Permissions to Standard Objects, Custom Objects, and Fields",
+            select:1,
+            prompt:"HomeService Solutions uses the standard WorkOrder object to track various service requests sent to field technicians. The WorkOrder object contains over 150 fields and supports 10 different service process types. The Director of Field Operations wants field technicians to see only the information relevant to the specific WorkOrder type they are addressing, to reduce clutter and improve efficiency. What is the recommended approach to implement this requirement?",
+            note:"C is the exam's intended answer, matching the Universal Containers Case version. In practice, Work Order was one of the last standard objects to get Dynamic Forms: it was still missing as of Winter '25. Field technicians usually work in the Field Service mobile app, which uses its own native record pages and reads page layouts, not Lightning record pages. For a real Field Service rollout, A (one page layout per Work Order record type) may be what actually reaches the technicians.",
+            options:[
+                {k:"A", t:"Create 10 separate Page Layouts, one for each Work Order type, each displaying only the Relevant Fields for that Service type."},
+                {k:"B", t:"Implement a custom Lightning Web Component that overrides the Work Order view action and uses Custom Metadata to define Field visibility per Type."},
+                {k:"C", t:"Use Dynamic Forms on the Work Order Lightning Record Page to conditionally display Field Sections based on the Work Order Record Type value."}
+            ],
+            correct:["C"],
+            explanation:
+`**Why C is right.** The ten service process types become Work Order record types. Dynamic Forms then breaks the Record Detail component into individual field sections on one Lightning record page. Each section holds the fields relevant to one type and has a visibility rule on the Work Order record type, so technicians see only the section for the work order they're handling. One page replaces ten layouts, rendering only the visible sections helps load time with 150+ fields, and later rules (for example on Status) need no new layout. It's all declarative.
+
+**Why A is wrong.** Ten page layouts, one per record type, also show only the relevant fields, and it's the classic approach. It isn't the recommended option here. Every field change has to be repeated across up to ten large layouts, a layout can't adapt within a type, and each layout renders its whole detail section. Dynamic Forms covers the same need with less maintenance.
+
+**Why B is wrong.** A custom LWC override driven by custom metadata rebuilds what Dynamic Forms already does declaratively. It's custom code to build, test and maintain, and it takes over the standard record view along with features such as inline editing, highlights and related lists.`,
+            sources:[
+                {l:"Get Started with Dynamic Forms (field and section components; supported for most LWC-enabled standard objects) — Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/lightning_app_builder/get-started-with-dynamic-forms-lab"},
+                {l:"3 Ways to Drive Productivity with Dynamic Forms — Salesforce Admins Blog", u:"https://admin.salesforce.com/blog/2023/3-ways-to-drive-productivity-with-dynamic-forms"},
+                {l:"Are Salesforce Page Layouts Dead? (Work Orders still without Dynamic Forms as of Winter '25) — Salesforce Ben", u:"https://www.salesforceben.com/are-salesforce-page-layouts-dead/"},
+                {l:"Dynamic Forms object support updates (Field Service mobile app uses native record pages) — Trailblazer Community", u:"https://trailhead.salesforce.com/trailblazer-community/groups/0F93A000000TyRhSAK"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"OmniRetail Group is implementing Salesforce Territory Management to automatically assign Opportunities to the appropriate sales territories based on product category and geographic region. The sales operations team wants to use Filter-Based Opportunity Territory Assignment to automate this process. What configuration is required to enable this feature?",
+            note:"\"Develop a custom Apex Class\" doesn't mean writing it from scratch. Salesforce publishes a default class you can deploy as is or adapt, for example to use product category. Either way, the feature needs an Apex class that implements TerritoryMgmt.OpportunityTerritory2AssignmentFilter, selected in Territory Settings.",
+            options:[
+                {k:"A", t:"Define a Territory Assignment Rule with filter criteria that evaluates Opportunity fields for Territory Assignment."},
+                {k:"B", t:"Define an Account Assignment Rules with filter criteria that determines Opportunity Territory Assignment."},
+                {k:"C", t:"Develop a custom Apex Class that implements the Territory Assignment logic for Opportunities."}
+            ],
+            correct:["C"],
+            explanation:
+`**Why C is right.** Filter-based opportunity territory assignment is driven by Apex. You deploy a class that implements the TerritoryMgmt.OpportunityTerritory2AssignmentFilter interface. Its getOpportunityTerritory2Assignments method receives opportunity IDs and returns the territory to assign to each one. You then enable the feature in Territory Settings and select that class. Salesforce runs it when opportunities are created, or on demand with Run Opportunity Filter on the active territory model. Salesforce's default class picks the highest-priority territory of the opportunity's account. OmniRetail would adapt it so the choice also considers product category and region, and the chosen territory must be one assigned to the opportunity's account.
+
+**Why A is wrong.** Territory assignment rules evaluate account fields, not opportunity fields. They assign accounts to territories; they can't assign an opportunity by its own values, such as product category.
+
+**Why B is wrong.** Account assignment rules put accounts into territories, which is a prerequisite because an opportunity can only get a territory its account belongs to. But rules alone don't pick the territory for each opportunity. Filter-based opportunity assignment always needs the Apex filter class.`,
+            sources:[
+                {l:"TerritoryMgmt Namespace: OpportunityTerritory2AssignmentFilter (assigns a single territory to an opportunity) — Apex Reference Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexref.meta/apexref/apex_namespace_TerritoryMgmt.htm"},
+                {l:"Enterprise Territory Management Implementation Guide (Enable and Set Up Filter-Based Opportunity Territory Assignment) — Salesforce PDF", u:"https://resources.docs.salesforce.com/210/latest/en-us/sfdc/pdf/salesforce_implementing_territory_mgmt2_guide.pdf"},
+                {l:"Run the Opportunity Territory Assignment Filter (feature enabled and an Apex class specified) — Gyde", u:"https://gyde.ai/kb/run-the-opportunity-territory-assignment-filter"},
+                {l:"OpportunityTerritory2AssignmentFilter anchored on the opportunity's Account — Trailblazer Community", u:"https://trailhead.salesforce.com/trailblazer-community/feed/0D5KX00000pPdyc0AC"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"GlobalEnergy Solutions is expanding its sales operations and needs to automatically assign Opportunities to the correct sales territories based on energy sector (residential, commercial, industrial) and geographic location. The company wants to implement Filter-Based Opportunity Territory Assignment. What is the prerequisite configuration for this feature?",
+            note:"\"Define a custom Apex Class\" doesn't mean writing it from scratch. Salesforce publishes a default class you can deploy as is or adapt, for example to use energy sector. Either way, the feature needs an Apex class that implements TerritoryMgmt.OpportunityTerritory2AssignmentFilter, selected in Territory Settings. This is a near-duplicate of question 111 (OmniRetail): same feature and same answer, the Apex class. Here it asks for the \"prerequisite\" configuration and uses energy sector instead of product category, and the options are reordered: the Apex class is A here but C in 111, and the Territory Assignment Rule on Opportunity fields is C here but A in 111.",
+            options:[
+                {k:"A", t:"Define a custom Apex Class that contains the Territory Assignment logic for Opportunities."},
+                {k:"B", t:"Create an Account Assignment Rule with filter criteria that determines which Territory each Opportunity belongs to."},
+                {k:"C", t:"Create a Territory Assignment Rule with filter criteria that evaluates Opportunity fields for automatic territory assignment."}
+            ],
+            correct:["A"],
+            explanation:
+`**Why A is right.** Filter-based opportunity territory assignment is driven by Apex. You deploy a class that implements the TerritoryMgmt.OpportunityTerritory2AssignmentFilter interface. Its getOpportunityTerritory2Assignments method receives opportunity IDs and returns the territory to assign to each one. You then enable the feature in Territory Settings and select that class. Salesforce runs it when opportunities are created, or on demand with Run Opportunity Filter on the active territory model. Salesforce's default class picks the highest-priority territory of the opportunity's account. GlobalEnergy would adapt it so the choice also considers energy sector and location, and the chosen territory must be one assigned to the opportunity's account.
+
+**Why B is wrong.** Account assignment rules put accounts into territories, which matters because an opportunity can only get a territory its account belongs to. But they evaluate accounts, not opportunities, so they can't decide which territory each opportunity belongs to. Filter-based opportunity assignment always needs the Apex filter class.
+
+**Why C is wrong.** Territory assignment rules evaluate account fields, not opportunity fields. They assign accounts to territories; they can't assign an opportunity by its own values, such as energy sector.`,
+            sources:[
+                {l:"TerritoryMgmt Namespace: OpportunityTerritory2AssignmentFilter (assigns a single territory to an opportunity) — Apex Reference Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexref.meta/apexref/apex_namespace_TerritoryMgmt.htm"},
+                {l:"Enterprise Territory Management Implementation Guide (Enable and Set Up Filter-Based Opportunity Territory Assignment) — Salesforce PDF", u:"https://resources.docs.salesforce.com/210/latest/en-us/sfdc/pdf/salesforce_implementing_territory_mgmt2_guide.pdf"},
+                {l:"Run the Opportunity Territory Assignment Filter (feature enabled and an Apex class specified) — Gyde", u:"https://gyde.ai/kb/run-the-opportunity-territory-assignment-filter"},
+                {l:"OpportunityTerritory2AssignmentFilter anchored on the opportunity's Account — Trailblazer Community", u:"https://trailhead.salesforce.com/trailblazer-community/feed/0D5KX00000pPdyc0AC"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"OmniHealth Group uses a custom Patient_Visit__c object with a Private Organization-Wide Default. A team of regional coordinators needs read access to all visit records where the Facility_Type__c field equals \"Specialty Clinic\". Which sharing mechanism should the architect use to grant this access without manual intervention?",
+            options:[
+                {k:"A", t:"Owner-based Sharing Rule sharing records owned by the Specialty Clinic team with the regional coordinators' Role."},
+                {k:"B", t:"Criteria-based Sharing Rule that shares Patient_Visit__c records with a Public Group containing the regional coordinators when Facility_Type__c equals \"Specialty Clinic\"."},
+                {k:"C", t:"Manual Sharing by each record owner to add the regional coordinators to each qualifying record."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** The requirement depends on a field value (Facility_Type__c = "Specialty Clinic"), not on who owns the record, which is exactly what a criteria-based sharing rule does, and custom objects support it. The rule shares every matching visit Read Only with a public group of regional coordinators. Salesforce applies it automatically as records are created or edited: a visit that becomes a Specialty Clinic visit is shared, and one that changes type loses the share. Other visits stay private, and a public group works even if the coordinators sit in different roles.
+
+**Why A is wrong.** An owner-based rule shares records by who owns them. Visits owned by the Specialty Clinic team aren't necessarily the Specialty Clinic visits: other users may own Specialty Clinic visits, and the team may own visits of other types. The access would drift from the actual Facility_Type__c values, and team changes would need rule maintenance.
+
+**Why C is wrong.** Manual sharing by each owner is the "manual intervention" the requirement rules out. It depends on every owner remembering, doesn't adapt when Facility_Type__c changes, and manual shares are removed when a record changes owner.`,
+            sources:[
+                {l:"Sharing Rule Types (criteria-based rules use record values, not owners; available for custom objects) — Security Implementation Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.securityImplGuide.meta/securityImplGuide/security_sharing_rule_types.htm"},
+                {l:"Define Sharing Rules (owner-based vs criteria-based; share with roles or public groups) — Data Security, Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/data_security/data_security_sharing_rules"},
+                {l:"Protecting Force.com Custom Sharing Code (owner change deletes manual shares) — Salesforce Developers Blog", u:"https://developer.salesforce.com/blogs/2013/02/protecting-force-com-custom-sharing-code"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"EcoFleet Logistics has implemented a Partner Community for its 500 delivery partners. Each partner has multiple users who need access to Delivery_Manifest__c records associated with their partner account. The Delivery_Manifest__c object has a master-detail relationship with the Account object. What is the most efficient way to grant all users of a partner access to their associated manifests?",
+            note:"Because Delivery_Manifest__c is the detail side of a master-detail to Account, its sharing is Controlled by Parent: a partner user who can see the partner account sees its manifests. So the sharing set really works through the Account. Sharing sets used to be thought of as a high-volume feature, but they now also work with Partner Community licenses.",
+            options:[
+                {k:"A", t:"Create a Sharing Rule that shares Delivery_Manifest__c with the Partner Role in the Role Hierarchy."},
+                {k:"B", t:"Create a Sharing Set that automatically shares Delivery_Manifest__c records with Partner Users based on the Account relationship."},
+                {k:"C", t:"Implement Apex Managed Sharing to create Share records for each Partner User."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** A sharing set grants community users access to records related to their own account or contact, with no rule per partner. An access mapping of User: Account to the partner account gives every user of a partner access to that account. Delivery_Manifest__c is the detail side of a master-detail relationship with Account, so its access is Controlled by Parent: anyone who can see the partner account can see its manifests. One sharing set covers all 500 partners and all their users automatically, including new users and new manifests.
+
+**Why A is wrong.** A detail object in a master-detail relationship has no sharing settings of its own, so sharing rules can't be created on Delivery_Manifest__c. Even on the parent Account, sharing with each partner's role would take up to 500 rules, one per partner, which is far from efficient.
+
+**Why C is wrong.** Apex managed sharing writes rows to an object's share table, and a detail object in a master-detail relationship has no share table: its access comes entirely from the parent. It would also be custom code to build and maintain for something a declarative sharing set does.`,
+            sources:[
+                {l:"SharingSet (licenses include Partner Community; access mapping from the user's Account) — Metadata API Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.api_meta.meta/api_meta/meta_sharingset.htm"},
+                {l:"Control Access to Records (Controlled by Parent) — Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/data_security/data_security_records"},
+                {l:"Understanding Sharing (share objects; detail records in master-detail inherit the master's sharing) — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_bulk_sharing_understanding.htm"},
+                {l:"Configure External User Sharing (sharing sets and access mappings) — Trailhead", u:"https://trailhead.salesforce.com/content/learn/projects/communities_share_crm_data/external_user_sharing"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"Apex Financial Services has a custom Loan_Application__c object with a Private OWD. The compliance team needs temporary access to specific loan applications for audit purposes. The compliance users are not in the role hierarchy above the record owners. What is the most appropriate way to grant this temporary access?",
+            options:[
+                {k:"A", t:"Create a criteria-based Sharing Rule that shares loan applications with the compliance Team based on application status."},
+                {k:"B", t:"Ask the record owners to manually share each loan application with the compliance users."},
+                {k:"C", t:"Use Apex Managed Sharing to programmatically grant access to compliance users for specific records."}
+            ],
+            correct:["C"],
+            explanation:
+`**Why C is right.** The access is for a team, on specific applications owned by many different people, and only for the audit. Apex managed sharing can grant exactly that. Code, for example an action that takes the list of applications selected for audit, inserts Loan_Application__Share rows for a public group of compliance users, with Read access and a custom Apex sharing reason such as Compliance_Audit. Because the reason is its own row cause, the shares survive owner changes during the audit, and at the end the same code can delete every share with that reason in one step. Owners don't have to do anything, and access is limited to the selected records for the audit period.
+
+**Why B is wrong.** Manual sharing works for an occasional record, not for a team auditing records spread across many owners. Every owner would have to share each selected application, possibly with each compliance user, and later remember to remove those shares. Manual shares are also deleted if an application changes owner during the audit, so access could disappear before the audit ends.
+
+**Why A is wrong.** A criteria-based rule shares every application matching the status, now and in the future, until someone deletes the rule. The audit covers specific applications chosen for review, not everything in a given status, and the access is meant to be temporary.`,
+            sources:[
+                {l:"Creating Apex Managed Sharing (custom sharing reasons; shares kept when the owner changes) — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_bulk_sharing_creating_with_apex.htm"},
+                {l:"Protecting Force.com Custom Sharing Code (owner change deletes manual shares) — Salesforce Developers Blog", u:"https://developer.salesforce.com/blogs/2013/02/protecting-force-com-custom-sharing-code"},
+                {l:"Sharing Rule Types (criteria-based rules apply to all matching records) — Security Implementation Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.securityImplGuide.meta/securityImplGuide/security_sharing_rule_types.htm"},
+                {l:"Understanding Sharing (Apex managed sharing for complex sharing requirements) — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_bulk_sharing_understanding.htm"}
+            ]
+        },
+        {
+            topic:"Implications of Security Model Choice",
+            select:1,
+            prompt:"MediHealth Insurance has a complex role hierarchy with over 15 levels. The IT team is planning to merge two regional roles and reassign ownership of approximately 80,000 Policy__c records. The system is experiencing performance issues during the operation. Which Salesforce feature should the architect recommend to minimize performance impact?",
+            note:"Salesforce calls the feature Deferred Sharing Calculation (Setup > Defer Sharing Calculations), not \"Deferred Sharing Recalculation\". It covers both group membership calculation and sharing rule calculation. A hierarchy deeper than about 10 levels is itself a performance risk worth reviewing, but that isn't one of the options.",
+            options:[
+                {k:"A", t:"Enable Deferred Sharing Recalculation to postpone Sharing Rule recalculations to a later time."},
+                {k:"B", t:"Use Divisions to logically separate the data and reduce the number of records affected."},
+                {k:"C", t:"Create Skinny Tables to improve query performance during the Ownership Transfer."}
+            ],
+            correct:["A"],
+            explanation:
+`**Why A is right.** Merging two roles in a deep hierarchy and transferring about 80,000 records to new owners are the operations that trigger heavy sharing recalculation: group membership changes up the 15+ levels of the hierarchy, and re-evaluation of every sharing rule whose source or target roles change. During business hours this causes long-running jobs, lock contention and timeouts. Deferred Sharing Calculation lets an administrator suspend group membership and sharing rule calculations, merge the roles and reassign the Policy__c records, then resume the calculations and run a full sharing rule recalculation in a maintenance window, for example overnight or over a weekend. Some calculations can't be deferred, so the process should be tested first in a recently refreshed full sandbox.
+
+**Why B is wrong.** Divisions partition the data of large deployments so that searches, list views and reports scan fewer records. They don't reduce the sharing recalculation caused by role changes and ownership transfers.
+
+**Why C is wrong.** A skinny table copies frequently used fields so that read-only operations such as reports, list views and SOQL avoid joins. The cost here comes from writes to the sharing and group tables during the role merge and ownership transfer, which a skinny table doesn't affect.`,
+            sources:[
+                {l:"Deferred Sharing Calculations (suspend group membership and sharing rule calculations, resume in a maintenance window) — Salesforce Developers", u:"https://developer.salesforce.com/docs/platform/draes/guide/draes-tools-deferred-sharing-maintenance.html"},
+                {l:"Defer Sharing Calculation — Salesforce Large Data Volumes Best Practices", u:"https://developer.salesforce.com/docs/platform/salesforce-large-data-volumes-bp/guide/ldv-deployments-techniques-deferred-sharing-calculation.html"},
+                {l:"Divisions (partitioning data to reduce records returned by queries and reports) — Salesforce Large Data Volumes Best Practices", u:"https://developer.salesforce.com/docs/platform/salesforce-large-data-volumes-bp/guide/ldv-deployments-infrastructure-divisions.html"},
+                {l:"Skinny Tables (speed up read-only operations such as reports) — Salesforce Large Data Volumes Best Practices", u:"https://developer.salesforce.com/docs/platform/salesforce-large-data-volumes-bp/guide/ldv-deployments-infrastructure-skinny-tables.html"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"TechNova Solutions has a custom Project__c object with a Private OWD. Project managers need to see all projects, while project members should only see projects they are assigned to. The Project__c object has a lookup field to User for the project manager and a junction object Project_Assignment__c that links users to projects. What is the most scalable approach to grant project members access to their assigned projects?",
+            note:"Option A keeps the dump's typo \"ont he\" (on the). Option B keeps \"Projet_Assignment__c\" (Project_Assignment__c) and is missing a verb: it means a trigger on Project_Assignment__c that uses Apex managed sharing to create Project__Share records for each assigned user. The project managers' need to see all projects is a separate requirement, met for example with a sharing rule to their role or group, or View All on Project__c.",
+            options:[
+                {k:"A", t:"Create a criteria-based Sharing Rule that shares Projects with Project Members based ont he Project Manager Field."},
+                {k:"B", t:"Use Apex Managed Sharing in a Trigger on Projet_Assignment__c Share records for each assigned User."},
+                {k:"C", t:"Create a Public Group containing all Project Members and share all Projects with that Group."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** Who may see a project is defined by rows in the Project_Assignment__c junction object, a different set of users for each project, changing whenever someone is assigned or removed. Sharing rules can't express "the users linked to this record through a junction object", so the shares have to be created in code. A trigger on Project_Assignment__c inserts a Project__Share row for the assigned user when an assignment is created, and deletes it when the assignment is deleted or reassigned. It uses a custom Apex sharing reason (for example Project_Member), which is available because Project__c is a custom object. Those shares survive changes of project owner and are easy to recalculate with an Apex sharing recalculation class. Each member then sees exactly the projects they're assigned to, however many projects and members there are.
+
+**Why A is wrong.** Criteria-based rules share with roles, groups or territories, not with users named on the record or in a related junction object. Basing a rule on the Project Manager field would also say nothing about who the project's members are.
+
+**Why C is wrong.** Sharing all projects with a group of all project members gives every member every project, which breaks the requirement that members see only the projects they're assigned to.`,
+            sources:[
+                {l:"Understanding Sharing (Apex managed sharing for requirements declarative sharing can't meet) — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_bulk_sharing_understanding.htm"},
+                {l:"Creating Apex Managed Sharing (custom sharing reasons; shares kept when the owner changes) — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_bulk_sharing_creating_with_apex.htm"},
+                {l:"Recalculating Apex Managed Sharing — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_bulk_sharing_recalc.htm"},
+                {l:"Sharing Rule Types (rules share with roles, groups and territories) — Security Implementation Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.securityImplGuide.meta/securityImplGuide/security_sharing_rule_types.htm"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"GlobalRetail Corp has a Customer_Account__c object with a Private OWD. The sales team uses a territory model where each account is assigned to a specific territory. Regional managers need access to all accounts in their territory, regardless of ownership. The territory structure is already configured in Salesforce Territory Management. What is the most efficient way to grant regional managers access to accounts in their territory?",
+            note:"The prompt names a custom Customer_Account__c object, but the options all talk about Accounts. Territory Management (Sales Territories) assigns standard Account records to territories, so read the question as being about Account. Custom objects can't be assigned to territories.",
+            options:[
+                {k:"A", t:"Create a criteria-based Sharing Rule that shares Accounts with regional Managers based on the territory field."},
+                {k:"B", t:"Use Territory-Based Sharing to automatically share Accounts with Users assigned to the same territory."},
+                {k:"C", t:"Add Regional Managers to the Account Team for each Account in their Territory."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** Territory Management is itself a sharing mechanism. When an account is assigned to a territory, manually or by an account assignment rule, every user assigned to that territory gets access to the account, regardless of who owns it. The access level comes from the model's default settings for accounts, and for opportunities, contacts and cases where enabled. Users in parent territories get access to records in the territories below them. Since the territories are already configured, assigning the regional managers to their territories is all it takes. Access then follows the accounts automatically as they're assigned to or moved between territories.
+
+**Why A is wrong.** An account's territories aren't a field on the account that a criteria-based rule can test, and a rule would need maintaining in parallel with the territory model. Territory assignment already grants the access, so a separate rule only duplicates it.
+
+**Why C is wrong.** Adding each regional manager to the account team of every account in their territory is manual work that never ends. Each new account, reassignment or change of manager means updating teams by hand, which is the opposite of efficient.`,
+            sources:[
+                {l:"Territory (users have at least read access to the territory's accounts, regardless of who owns them) — Object Reference", u:"https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/sforce_api_objects_territory.htm"},
+                {l:"Territory2Settings (default access to accounts, opportunities, contacts and cases in territories) — Metadata API Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.api_meta.meta/api_meta/meta_territory2settings.htm"},
+                {l:"Enterprise Territory Management Implementation Guide — Salesforce PDF", u:"https://resources.docs.salesforce.com/204/latest/en-us/sfdc/pdf/salesforce_implementing_territory_mgmt2_guide.pdf"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"OmniCorp Industries uses a custom Invoice__c object with a master-detail relationship to Account. The Account object has a Private OWD. The accounts receivable team needs access to invoice records, but they do not have access to the parent account records. The AR team reports they cannot see any invoices. What is the root cause of this issue?",
+            options:[
+                {k:"A", t:"The AR Team's Profile lacks Read Permission on the Invoice__c Object."},
+                {k:"B", t:"The AR Team cannot access invoices because they lack access to parent Account records, and invoice inherit Visibility from their parent."},
+                {k:"C", t:"A Sharing Rule is missing to share invoices directly with the AR Team."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** Invoice__c is the detail side of a master-detail relationship with Account, so its organization-wide default is Controlled by Parent: a user can see an invoice only if they can see its parent account (with Read on the parent giving Read on the detail, and Edit giving Edit). Account is Private, and the AR team has no access to the parent accounts through ownership, the role hierarchy, sharing rules or teams. So they can't see any invoice, whatever their object permissions say. The fix is to give the AR team at least Read access to the relevant accounts, for example with an account sharing rule to their group, or to grant View All on Invoice__c if they really need every invoice.
+
+**Why A is wrong.** The scenario says what the AR team lacks: access to the parent accounts. Even with Read on Invoice__c in their profile or a permission set, they still wouldn't see any invoice without access to the parent account, so the missing record access is the root cause.
+
+**Why C is wrong.** A detail object in a master-detail relationship has no sharing settings of its own, so sharing rules can't be created on Invoice__c at all. Its access can only come from the parent account.`,
+            sources:[
+                {l:"Control Access to Records (Controlled by Parent) — Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/data_security/data_security_records"},
+                {l:"Understanding Sharing (detail records in master-detail inherit the master's sharing) — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_bulk_sharing_understanding.htm"},
+                {l:"Create Object Relationships (master-detail: the master controls the detail's security and sharing) — Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/data_modeling/object_relationships"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"Apex Consulting has a Client_Engagement__c object with a Private OWD. Engagement managers need to edit all engagement records, while consultants should only have read access to engagements they are assigned to. The Client_Engagement__c object has a lookup field to User for the engagement manager. What is the most efficient way to grant engagement managers edit access to all engagements?",
+            note:"A is the best of these options, not an ideal design. The role hierarchy only gives managers access to engagements owned by users below them, so it covers all engagements only if every owner sits under the engagement manager roles. In a real org, a sharing rule that shares all Client_Engagement__c records Read/Write with the managers' role or public group, or the Modify All permission on the object, grants this without reshaping the hierarchy.",
+            options:[
+                {k:"A", t:"Place all Engagement Manager at the top of the Role Hierarchy to inherit access to all engagements."},
+                {k:"B", t:"Create a criteria-based sharing Rule that shares Engagements with Engagement Managers when the Manager Field equals the current User."},
+                {k:"C", t:"Use Apex Managed Sharing to grant Edit Access to Engagement Managers for all Engagements."}
+            ],
+            correct:["A"],
+            explanation:
+`**Why A is right.** Users in a role inherit the same access as the owners of records below them in the role hierarchy: Read/Write on records owned by their subordinates, as long as Grant Access Using Hierarchies stays checked on Client_Engagement__c. With the engagement manager roles above the consultants and the other users who own engagements, managers get edit access to all those engagements with no rules or code. That's the declarative, zero-maintenance way to give a whole group access to everything beneath it.
+
+**Why B is wrong.** Criteria-based sharing rules compare a record's field to fixed values. They can't compare a field to "the current user", and they share with roles, groups or territories, not with whoever is named in a lookup field. A rule like this can't be configured.
+
+**Why C is wrong.** Apex managed sharing writes a share row for each record and user. Using it to grant access to every engagement means code, a share row for every engagement and manager, and constant upkeep as records and managers change. That's far from efficient when declarative tools can grant blanket access.`,
+            sources:[
+                {l:"Create a Role Hierarchy (users above a role get the owner's access to records below) — Data Security, Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/data_security/data_security_roles"},
+                {l:"Sharing Rule Types (criteria-based rules use record values and share with roles, groups and territories) — Security Implementation Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.securityImplGuide.meta/securityImplGuide/security_sharing_rule_types.htm"},
+                {l:"Understanding Sharing (Apex managed sharing for requirements declarative tools can't meet) — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_bulk_sharing_understanding.htm"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"TechDistributors Inc. has a Partner Community with over 1,000 partner companies. Each partner has multiple users. Partner users need to see Order__c records associated with their partner account. The Order__c object has a lookup relationship to Account. What is the most scalable way to grant partner users access to their orders?",
+            note:"Sharing sets were long thought of as a high-volume (Customer Community) feature, but they now also work with Partner Community and Customer Community Plus licenses, so A is valid for partner users.",
+            options:[
+                {k:"A", t:"Create a Sharing Set that shares Order__c records with Partner Users based on the Account relationship."},
+                {k:"B", t:"Create an owner-based Sharing Rule that shares Orders with Partner Users based on the Order Owner."},
+                {k:"C", t:"Use Apex Managed Sharing to create Share records for each Partner User."}
+            ],
+            correct:["A"],
+            explanation:
+`**Why A is right.** A sharing set grants community users access to records whose lookup matches their own account or contact. Here Order__c has a lookup to Account that points to the partner's account, so one access mapping (User: Account = Order__c: Account) gives every user of every partner access to that partner's orders. It's one declarative configuration for all 1,000+ partners. New partners, new users and new orders are covered automatically, with no rule or code per partner, and nothing to maintain as the network grows.
+
+**Why B is wrong.** Owner-based rules share records owned by a role or group with another role or group. Orders are typically owned by internal users, so to give each partner only its own orders you'd need roughly one rule per partner, over 1,000 rules, which is far beyond what's practical. Ownership also has nothing to do with which partner account an order belongs to.
+
+**Why C is wrong.** Apex managed sharing could create a share for each order and partner user, but it's custom code to build and maintain. It also has to react to every new user, new order and account change, and it creates far more share rows than a sharing set needs. It's the least scalable option when a declarative sharing set already fits.`,
+            sources:[
+                {l:"SharingSet (licenses include Partner Community; access mapping from the user's Account to a lookup on the target object) — Metadata API Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.api_meta.meta/api_meta/meta_sharingset.htm"},
+                {l:"Configure External User Sharing (sharing sets and access mappings) — Trailhead", u:"https://trailhead.salesforce.com/content/learn/projects/communities_share_crm_data/external_user_sharing"},
+                {l:"Sharing Rule Types (owner-based rules share by record owner) — Security Implementation Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.securityImplGuide.meta/securityImplGuide/security_sharing_rule_types.htm"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"HealthBridge Clinics has a custom Appointment__c object with a Private OWD. The clinic has a role hierarchy where physicians are above nurses. However, the clinic wants to ensure that physicians cannot see appointment records of nurses who work in a different department. What configuration should the architect recommend?",
+            note:"Clearing Grant Access Using Hierarchies removes physicians' hierarchy access to all nurses' appointments, including those in their own department. If physicians should still see their own department's appointments, add that back with sharing rules, for example a criteria-based rule on Department per department public group.",
+            options:[
+                {k:"A", t:"Set the Appointment__c Object's OWD to Private and disable the \"Grant Access Using Hierarchies\" option."},
+                {k:"B", t:"Create a Sharing Rule that restricts physicians from seeing Appointments from other departments."},
+                {k:"C", t:"Use Apex Managed Sharing to remove Access for physicians to Appointments from other departments."}
+            ],
+            correct:["A"],
+            explanation:
+`**Why A is right.** Physicians see nurses' appointments because of the role hierarchy: users above a record owner inherit the owner's access. Sharing can only add access, so the only way to stop that inheritance is at its source. On a custom object like Appointment__c, the organization-wide default has a Grant Access Using Hierarchies checkbox. With the default at Private and that box cleared, physicians no longer get access to nurses' appointments just by being above them. Any access they should keep, such as to their own department's appointments, can then be granted precisely with sharing rules.
+
+**Why B is wrong.** Sharing rules only open access; there is no such thing as a rule that restricts or hides records. A rule can't take away the access physicians get from the role hierarchy.
+
+**Why C is wrong.** Apex managed sharing also only adds access by creating share rows. Role hierarchy access isn't stored as share rows that code could delete; Salesforce works it out from the hierarchy at runtime. Apex can't remove it.`,
+            sources:[
+                {l:"Create a Role Hierarchy (Grant Access Using Hierarchies can be disabled for custom objects) — Trailhead", u:"https://trailhead.salesforce.com/data_security/data_security_roles"},
+                {l:"Locking Down Record Access in Salesforce (Private plus deselect Grant Access Using Hierarchies on a custom object) — Salesforce Developers Blog", u:"https://developer.salesforce.com/blogs/2013/12/locking-down-record-access-in-salesforce"},
+                {l:"Understanding Sharing (role hierarchy access is derived at runtime and not stored in sharing records) — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/api/apex_bulk_sharing_understanding.htm"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"GlobalEnergy Solutions needs to implement a sharing model where Project__c records are shared with users based on the project's Energy_Type__c field (Solar, Wind, Hydro). Different teams specialize in different energy types. What is the most efficient way to grant team members access to projects of their specialty?",
+            options:[
+                {k:"A", t:"Create separate Roles for each energy type Team and use Owner-based Sharing Rules."},
+                {k:"B", t:"Create Public Groups for each energy Type Team and use Criteria-based Sharing Rules on Project__c."},
+                {k:"C", t:"Use Apex Managed Sharing to dynamically share Projects based on the Energy Type Field."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** Access depends on a field value (Energy_Type__c), not on who owns the project, which is exactly what criteria-based sharing rules are for, and custom objects support them. Create one public group per specialty team (Solar, Wind, Hydro), then three criteria-based rules on Project__c, each sharing projects with one energy type with that team's group. Public groups fit teams that cut across the role hierarchy. Salesforce applies the rules automatically as projects are created or reclassified, and adding someone to a team is just adding them to the group. It's all declarative, with only three rules.
+
+**Why A is wrong.** Owner-based rules share by who owns the project, not by its energy type. A Solar project owned by someone outside the Solar team wouldn't reach the Solar specialists, and a Wind project owned by a Solar user would be shared with the wrong team. Creating extra roles per team would also distort the role hierarchy, which should reflect reporting lines.
+
+**Why C is wrong.** Apex managed sharing is for logic declarative rules can't express. A rule on a single picklist value is exactly what criteria-based sharing handles, so code would add build, test and maintenance effort for no benefit.`,
+            sources:[
+                {l:"Sharing Rule Types (criteria-based rules use record values, not owners; available for custom objects) — Security Implementation Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.securityImplGuide.meta/securityImplGuide/security_sharing_rule_types.htm"},
+                {l:"Define Sharing Rules (owner-based vs criteria-based; share with roles or public groups) — Data Security, Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/data_security/data_security_sharing_rules"},
+                {l:"Understanding Sharing (Apex managed sharing for requirements declarative tools can't meet) — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_bulk_sharing_understanding.htm"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"FinSecure Bank has implemented a Customer Community for its retail banking customers. Customers need to view Loan_Application__c records associated with their account. The Loan_Application__c object has a lookup relationship to Account. What is the most efficient way to grant customers access to their loan applications?",
+            options:[
+                {k:"A", t:"Create a Sharing Rule that shares Loan Applications with customers based on the Account Owner."},
+                {k:"B", t:"Create a Sharing Set that shares Loan_Application__c with Community Users based on the Account relationship."},
+                {k:"C", t:"Use Apex Managed Sharing to create Share records for each Customer."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** Customer Community users are high-volume users: they have no roles, so they don't take part in the role hierarchy or sharing rules. Sharing sets are how they get record access. Loan_Application__c has a lookup to Account, so one access mapping (User: Account = Loan_Application__c: Account) gives each customer access to the loan applications linked to their own account, with Read Only access since they only need to view them. One declarative configuration covers every customer, including new customers and new applications, with nothing to maintain.
+
+**Why A is wrong.** Sharing rules can't share records with Customer Community users, because high-volume users have no roles and can't be targeted by sharing rules. Sharing by the account owner would also follow the internal owner, not which customer the application belongs to.
+
+**Why C is wrong.** Apex managed sharing would create a share row for each application and customer. That's custom code to build and maintain, and it scales badly for a retail customer base. A sharing set already provides the same access declaratively.`,
+            sources:[
+                {l:"SharingSet (access mapping from the user's Account to a lookup on the target object) — Metadata API Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.api_meta.meta/api_meta/meta_sharingset.htm"},
+                {l:"Configure External User Sharing (sharing sets and access mappings) — Trailhead", u:"https://trailhead.salesforce.com/content/learn/projects/communities_share_crm_data/external_user_sharing"},
+                {l:"Salesforce Experience Cloud Sharing Model: A Deep Dive for Admins (high-volume users have no roles; sharing sets) — Salesforce Ben", u:"https://www.salesforceben.com/salesforce-experience-cloud-sharing-model-a-deep-dive-for-admins/"}
+            ]
+        },
+        {
+            topic:"Implications of Security Model Choice",
+            select:1,
+            prompt:"OmniRetail Group has a custom Sales_Order__c object with a Private OWD. The sales team uses a complex role hierarchy with 20 levels. The company is planning to restructure the sales organization, which will involve merging roles and reassigning ownership of over 100,000 sales orders. The IT team is concerned about system performance. Which feature should the architect recommend?",
+            note:"Option B keeps the dump's typo \"an reduce\" (and reduce). Salesforce calls the feature Deferred Sharing Calculation (Setup > Defer Sharing Calculations), not \"Deferred Sharing Recalculation\"; it covers group membership and sharing rule calculation. A 20-level hierarchy is well beyond the usual guidance of about 10 levels, which is a performance risk in itself.",
+            options:[
+                {k:"A", t:"Enable Deferred Sharing Recalculation to postpone Sharing Rule recalculations."},
+                {k:"B", t:"Use Divisions to logically separate the data an reduce the number of records affected."},
+                {k:"C", t:"Create a custom index on the Sales_Order__c Object to improve performance."}
+            ],
+            correct:["A"],
+            explanation:
+`**Why A is right.** Merging roles in a 20-level hierarchy and transferring over 100,000 Sales_Order__c records to new owners are the operations that trigger heavy sharing recalculation: group membership changes all the way up the hierarchy, and re-evaluation of every sharing rule whose source or target roles change. Run during normal hours, this causes long-running jobs, lock contention and timeouts. Deferred Sharing Calculation lets an administrator suspend group membership and sharing rule calculations, merge the roles and reassign the orders, then resume the calculations and run a full sharing rule recalculation in a maintenance window. Some calculations can't be deferred, so the process should be tested first in a recently refreshed full sandbox.
+
+**Why B is wrong.** Divisions partition the data of large deployments so that searches, list views and reports scan fewer records. They don't reduce the sharing recalculation caused by role changes and ownership transfers.
+
+**Why C is wrong.** A custom index speeds up selective queries and reports that filter on the indexed field. The cost here comes from writes to the sharing and group tables during the role merge and ownership transfer, which an index on Sales_Order__c doesn't affect.`,
+            sources:[
+                {l:"Deferred Sharing Calculations (suspend group membership and sharing rule calculations, resume in a maintenance window) — Salesforce Developers", u:"https://developer.salesforce.com/docs/platform/draes/guide/draes-tools-deferred-sharing-maintenance.html"},
+                {l:"Defer Sharing Calculation — Salesforce Large Data Volumes Best Practices", u:"https://developer.salesforce.com/docs/platform/salesforce-large-data-volumes-bp/guide/ldv-deployments-techniques-deferred-sharing-calculation.html"},
+                {l:"Divisions (partitioning data to reduce records returned by queries and reports) — Salesforce Large Data Volumes Best Practices", u:"https://developer.salesforce.com/docs/platform/salesforce-large-data-volumes-bp/guide/ldv-deployments-infrastructure-divisions.html"},
+                {l:"Indexes (speed up selective queries) — Salesforce Large Data Volumes Best Practices", u:"https://developer.salesforce.com/docs/platform/salesforce-large-data-volumes-bp/guide/ldv-deployments-infrastructure-indexes.html"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"Apex Logistics has a Shipment__c object with a Private OWD. The operations team needs to grant access to Shipment__c records to external carriers who are not Salesforce users. The carriers need to view shipment status through a public portal. What is the most appropriate way to grant this access?",
+            note:"B is right for a truly public portal, but anything shared with the guest user is visible to anyone who can reach the site. Share only the fields and records carriers really need. If carriers should see only their own shipments, give them logins (for example External Apps or Customer Community licenses) and use a sharing set instead.",
+            options:[
+                {k:"A", t:"Create a Sharing Rule that shares shipments with a public group containing the carriers."},
+                {k:"B", t:"Use Guest User sharing to grant access to shipments for unauthenticated Portal Users."},
+                {k:"C", t:"Create a Permission Set for carriers and assign it to the Guest Users."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** People who aren't Salesforce users and browse a public Experience Cloud site without logging in are served by the site's guest user. Under Secure Guest User Record Access, the guest user can't see any record unless a sharing rule explicitly grants access. That rule is a criteria-based guest user sharing rule (rule type "Guest user access, based on criteria"), which can grant Read Only access, for example to Shipment__c records in a status carriers should track. With Read on Shipment__c and on the status field in the guest user profile, the public portal can display those shipments.
+
+**Why A is wrong.** A public group can only contain Salesforce users, roles and other groups. Carriers who aren't Salesforce users can't be members, so a rule sharing with such a group gives them nothing.
+
+**Why C is wrong.** Object and field permissions only let a user use an object; they don't give access to any particular record. With Shipment__c Private, the guest user still sees no shipments until a guest user sharing rule shares them. Also, the guest user isn't "the carriers": it's one shared account for every anonymous visitor to the site.`,
+            sources:[
+                {l:"Give Guest Users Access to Read Records — Experience Cloud Developer Guide", u:"https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-give-guest-users-read-access-to-records.html"},
+                {l:"Protecting Your Data: Essential Actions to Secure Experience Cloud Guest User Access — Salesforce Blog", u:"https://www.salesforce.com/blog/protecting-your-data-essential-actions-to-secure-experience-cloud-guest-user-access/"},
+                {l:"Configure Data Access for Your Site (rule type: Guest user access, based on criteria; Read Only) — Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/nonprofit_volunteer_website/configure-data-access-for-your-site"},
+                {l:"Secure Guest Users (guest user profile and best practices) — Salesforce PDF", u:"https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/communities_secure_guest_users.pdf"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"MediHealth Pharmaceuticals has a custom Clinical_Trial__c object with a Private OWD. The object has a lookup field to User for the \"Principal Investigator\". The principal investigator needs full access to the trial record, but other users in the same role should not have access. What is the most efficient way to grant the principal investigator access?",
+            note:"\"Full access\" here means Read/Write. Apex managed sharing can grant Read or Edit, but only the owner (and users above the owner in the hierarchy, or admins) gets Full Access, which adds delete, transfer and sharing. If the investigator truly needed those, ownership would be the way, but that would change who owns the trial.",
+            options:[
+                {k:"A", t:"Create a Criteria-based Sharing Rules that shares trials with the principal investigator's Role when the investigator Field is populated."},
+                {k:"B", t:"Use Apex Managed Sharing to grant access to the User identified in the principal investigator field."},
+                {k:"C", t:"Make the principal investigator the record owner so they automatically have access."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** The recipient is a single user named in a lookup field, and it differs from trial to trial. Sharing rules can only target roles, groups and territories, so a user named in a field can only be given access in code. A trigger on Clinical_Trial__c inserts a Clinical_Trial__Share row for the user in the Principal Investigator field, with Edit access and a custom Apex sharing reason (for example Principal_Investigator). When the field changes, it deletes that share and creates one for the new investigator. Only that one user gets access, colleagues in the same role don't, and because the share has its own reason, it survives changes of record owner.
+
+**Why A is wrong.** Sharing with the investigator's role gives access to everyone in that role (and everyone above it), which is exactly what the requirement rules out. Criteria-based rules can't target "the user in this field".
+
+**Why C is wrong.** Making the investigator the owner changes what ownership means for the trial: who manages it, reporting, assignment and the role hierarchy access of the original owner's managers. It also has to be kept in sync by hand or with automation whenever the investigator changes. The investigator is tracked in a dedicated field precisely because they aren't necessarily the owner.`,
+            sources:[
+                {l:"Creating Apex Managed Sharing (custom sharing reasons; shares kept when the owner changes) — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_bulk_sharing_creating_with_apex.htm"},
+                {l:"Understanding Sharing (Apex managed sharing; access levels Read and Edit) — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_bulk_sharing_understanding.htm"},
+                {l:"Sharing Rule Types (rules share with roles, groups and territories) — Security Implementation Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.securityImplGuide.meta/securityImplGuide/security_sharing_rule_types.htm"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"EcoTech Solutions has a Service_Request__c object with a Private OWD. The company uses a queue-based assignment model where service requests are assigned to queues, and queue members work on them. Queue members need access to service requests assigned to their queue. What is the most efficient way to grant this access?",
+            note:"In practice no extra sharing is needed: when a queue owns a record, the queue members (and users above them in the role hierarchy) already have access to it, even with a Private default. A is the only option that relies on declarative, group-based sharing rather than code or ownership changes, so it's the intended answer. A sharing rule matters if members must also keep access after a member takes ownership from the queue.",
+            options:[
+                {k:"A", t:"Create a Sharing Rule that shares Service Requests with the Queue's Public Group."},
+                {k:"B", t:"Use Apex Managed Sharing to share Service Requests with Queue Members."},
+                {k:"C", t:"Make Queue Members the record Owners so they automatically have access."}
+            ],
+            correct:["A"],
+            explanation:
+`**Why A is right.** Queue-based access is group-based access. A queue behaves like a group: when it owns a service request, Salesforce shares the record with the queue through a single share row that points at the queue, and every member of the queue gets access through their membership. The sharing engine resolves membership at runtime, so adding or removing someone from the queue instantly changes what they can see. A declarative, group-based sharing rule follows the same model: Service_Request__c records owned by the queue are shared with a public group holding the same members, which also keeps team access after one member takes a request out of the queue. No code and no ownership changes are needed.
+
+**Why B is wrong.** Apex managed sharing would write share rows per record and member and have to react to every assignment and membership change. That's custom code for access that queues and groups already provide declaratively.
+
+**Why C is wrong.** A record has a single owner, so it can't be owned by all queue members at once. Taking requests out of the queue to give them to individuals defeats the queue model, where any member can pick up the work.`,
+            sources:[
+                {l:"Understanding Sharing (records can be owned by a queue for custom objects, cases and leads) — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_bulk_sharing_understanding.htm"},
+                {l:"Queue ownership and sharing (one share row pointing at the queue; membership resolved at runtime) — Trailblazer Community", u:"https://trailhead.salesforce.com/trailblazer-community/feed/0D5KX00000pQLMt0AO"},
+                {l:"Records owned by a queue are visible to all queue members — Trailblazer Community", u:"https://trailhead.salesforce.com/trailblazer-community/feed/0D5KX00000pPtWn0AK"},
+                {l:"Sharing Rule Types (owner-based and criteria-based rules) — Security Implementation Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.securityImplGuide.meta/securityImplGuide/security_sharing_rule_types.htm"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"GlobalFinance Corp has a custom Investment_Account__c object with a Private OWD. Financial advisors need access to their clients' accounts, and branch managers need access to all accounts in their branch. The role hierarchy is structured by branch, with managers above advisors. What is the most efficient way to grant managers access to all accounts in their branch?",
+            note:"Option C keeps the dump's typo \"tot\" (to). B relies on Grant Access Using Hierarchies staying checked for Investment_Account__c, which is the default; it can be cleared only on custom objects.",
+            options:[
+                {k:"A", t:"Create a criteria-based Sharing Rule that shares Accounts with Managers based on the Branch Field."},
+                {k:"B", t:"Use the Role Hierarchy to automatically grant Managers access to Accounts owned by advisors in their branch."},
+                {k:"C", t:"Add Managers tot the Account Team for each Account in their branch."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** The role hierarchy already mirrors the branch structure, with each branch manager above that branch's advisors. Users above a record owner in the role hierarchy automatically get the same access as the owner, so each manager can see and edit every Investment_Account__c record owned by the advisors in their branch. Managers in other branches can't, because those advisors aren't below them. It needs no rules, teams or code: it's built in, and it adjusts automatically when advisors join, move branch or take over accounts.
+
+**Why A is wrong.** A criteria-based rule per branch would work, but it duplicates access the role hierarchy already gives. It needs one rule per branch and depends on the Branch field being kept accurate on every account, so it's more configuration and maintenance for nothing.
+
+**Why C is wrong.** Account teams exist for the standard Account object, not for a custom Investment_Account__c object. Even where they exist, adding each manager to every account by hand is endless manual work.`,
+            sources:[
+                {l:"Create a Role Hierarchy (users above a role get the owner's access to records below) — Data Security, Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/data_security/data_security_roles"},
+                {l:"Understanding Sharing (role hierarchy access derived at runtime; can be disabled for custom objects) — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_bulk_sharing_understanding.htm"},
+                {l:"Sharing Rule Types (criteria-based rules) — Security Implementation Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.securityImplGuide.meta/securityImplGuide/security_sharing_rule_types.htm"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"Apex Manufacturing has a custom Work_Order__c object with a Private OWD. The company has implemented a territory model where work orders are assigned to territories based on the customer's location. Technicians need access to work orders in their assigned territory. What is the most efficient way to grant technicians access to work orders in their territory?",
+            note:"Option B keeps the dump's typo \"User\" (Use). B is the exam's intended answer, matching the GlobalRetail territory question. In a real org, Sales Territories assign Account records, not a custom Work_Order__c, so on this custom object the working option would be A: one criteria-based rule per territory, shared with a group of that territory's technicians. With the standard WorkOrder object and Field Service, its sharing settings share work orders with assigned resources, and the managed package's sharing jobs share records with the members of each service territory's public group.",
+            options:[
+                {k:"A", t:"Create a criteria-based Sharing Rule that shares Work Orders with Technicians based on the Territory Field."},
+                {k:"B", t:"User Territory-Based Sharing to automatically share Work Orders with Users assigned to the same Territory."},
+                {k:"C", t:"Add technicians to the Work Order Team for each Work Order in their Territory."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** The territory model is already in place, so the efficient approach is to let territory assignment drive access instead of building a parallel sharing structure. Users assigned to a territory get access to the records assigned to that territory, at the access level set for the model, without rules to maintain. When a work order is assigned to a territory, or a technician joins or leaves one, access follows automatically.
+
+**Why A is wrong.** A criteria-based rule on a Territory field needs one rule per territory, each shared with a group that mirrors the territory's technicians. That's a second structure to keep in sync with the territory model, and every new territory or technician change means updating rules and groups.
+
+**Why C is wrong.** Work_Order__c has no built-in team feature like account or opportunity teams, and adding technicians to each work order by hand is endless manual work that never keeps up with new orders.`,
+            sources:[
+                {l:"Territory (users have at least read access to the territory's records, regardless of owner) — Object Reference", u:"https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/sforce_api_objects_territory.htm"},
+                {l:"FieldServiceSettings (share service appointments and their parent work orders with assigned resources) — Metadata API Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.api_meta.meta/api_meta/meta_fieldservicesettings.htm"},
+                {l:"Field Service sharing jobs and user territories (public groups per territory) — Trailblazer Community", u:"https://trailhead.salesforce.com/trailblazer-community/feed/0D5KX00000PXzBp0AL"},
+                {l:"Sharing Rule Types (criteria-based rules) — Security Implementation Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.securityImplGuide.meta/securityImplGuide/security_sharing_rule_types.htm"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"HealthNet Insurance has a Customer Community for its policyholders. Policyholders need to view Claim__c records associated with their policy. The Claim__c object has a lookup relationship to Policy__c, which is associated with the policyholder's account. What is the most efficient way to grant policyholders access to their claims?",
+            note:"A sharing set access mapping matches the user's account or contact to a lookup on the target object itself. Here the account is one step away (Claim__c → Policy__c → Account), so in practice you'd add an Account lookup on Claim__c, filled from the policy by a flow or formula-driven automation, and map User: Account to it. B is still the intended answer: Customer Community users have no roles, which rules out A.",
+            options:[
+                {k:"A", t:"Create a Sharing Rule that shares Claims with policyholders based on the Claim Owner."},
+                {k:"B", t:"Create a Sharing Set that shares Claim__c records with Community Users based on the policy relationship."},
+                {k:"C", t:"Use Apex Managed Sharing to create Share records for each policyholder."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** Customer Community users are high-volume users: they have no roles and don't take part in sharing rules, so sharing sets are how they get record access. A sharing set gives each policyholder access to the records related to their own account or contact. Here that means the claims tied, through their policy, to the policyholder's account, with Read Only access since they only need to view them. One declarative configuration covers every policyholder, including new customers and new claims, with nothing to maintain per user.
+
+**Why A is wrong.** Sharing rules can't target Customer Community users, because high-volume users have no roles and can't be members of the groups sharing rules use. Sharing by claim owner would also follow the internal owner, not the policyholder the claim belongs to.
+
+**Why C is wrong.** Apex managed sharing would create a share row for each claim and policyholder. That's custom code to build and maintain, and it scales badly for a large retail customer base. A sharing set gives the same access declaratively.`,
+            sources:[
+                {l:"SharingSet (access mapping from the user's Account or Contact to a lookup on the target object) — Metadata API Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.api_meta.meta/api_meta/meta_sharingset.htm"},
+                {l:"Configure External User Sharing (sharing sets and access mappings) — Trailhead", u:"https://trailhead.salesforce.com/content/learn/projects/communities_share_crm_data/external_user_sharing"},
+                {l:"Platform Sharing Architecture (high-volume users don't use roles or the standard sharing model) — Salesforce Architects", u:"https://architect.salesforce.com/fundamentals/platform-sharing-architecture"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"OmniTech Solutions has a custom Support_Ticket__c object with a Private OWD. The support team uses a case assignment rule to assign tickets to support agents. Support managers need to see all tickets, regardless of ownership, to monitor team performance. What is the most efficient way to grant managers access to all tickets?",
+            note:"Assignment rules exist only for Cases and Leads; on a custom Support_Ticket__c object, routing would use a flow or Omni-Channel instead. A relies on Grant Access Using Hierarchies staying checked for Support_Ticket__c, which is the default. It covers every ticket owned by agents below the managers. Tickets owned by users outside that branch, or by a queue, would need a sharing rule.",
+            options:[
+                {k:"A", t:"Place Support Managers at the top of the Role Hierarchy above all Support Agents."},
+                {k:"B", t:"Create a criteria-based Sharing Rule that shares all tickets with the Support Manager Role."},
+                {k:"C", t:"Use Apex Managed Sharing to grant Managers access to all tickets."}
+            ],
+            correct:["A"],
+            explanation:
+`**Why A is right.** Managers monitoring their agents' work is exactly what the role hierarchy is for. Users above a record owner in the role hierarchy automatically get the same access as the owner. With the support manager role above all support agent roles, managers see every ticket owned by their agents, whoever the assignment rule picks, with no rules or code. Access follows automatically when tickets are reassigned or agents join or leave the team.
+
+**Why B is wrong.** A criteria-based rule shares records that match a field condition. "All tickets" isn't a field condition, so it would need an artificial criterion that every ticket meets, and it duplicates access the role hierarchy already gives. It's more configuration to maintain for no benefit.
+
+**Why C is wrong.** Apex managed sharing would write share rows for every ticket and manager and have to keep them in sync as tickets are created and reassigned. That's custom code for access the role hierarchy provides out of the box.`,
+            sources:[
+                {l:"Create a Role Hierarchy (users above a role get the owner's access to records below) — Data Security, Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/data_security/data_security_roles"},
+                {l:"Understanding Sharing (role hierarchy access derived at runtime; can be disabled for custom objects) — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_bulk_sharing_understanding.htm"},
+                {l:"Sharing Rule Types (criteria-based rules use record values) — Security Implementation Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.securityImplGuide.meta/securityImplGuide/security_sharing_rule_types.htm"}
+            ]
+        },
+        {
+            topic:"Access to Records",
+            select:1,
+            prompt:"Apex Retail Group has a custom Customer_Feedback__c object with a Private OWD. The feedback records contain sensitive customer information. The legal team needs access to feedback records for compliance audits, but only for customers in specific industries. The Customer_Feedback__c object has a lookup field to Account, and the Account object has an Industry__c field. What is the most efficient way to grant the legal team access to feedback records for the relevant industries?",
+            note:"Option A keeps the dump's typo \"eveluate\" (evaluate). A common declarative alternative, not offered here, is to copy the account's industry onto Customer_Feedback__c with a record-triggered flow (into a picklist or text field, not a formula) and then use a criteria-based rule on that field.",
+            options:[
+                {k:"A", t:"Create a criteria-based Sharing Rule on Customer_Feedback__c that uses a cross-object filter to eveluate the Account's Industry field."},
+                {k:"B", t:"Create a Sharing Rule on Account that shares accounts with the legal Team, and feedback records will inherit access."},
+                {k:"C", t:"Use Apex Managed Sharing to dynamically share feedback records based on the Account's Industry."}
+            ],
+            correct:["C"],
+            explanation:
+`**Why C is right.** The condition lives on a related record, the Account's Industry__c, and neither declarative option can evaluate it. Apex managed sharing can: a trigger on Customer_Feedback__c (and on Account, for when Industry__c changes) looks up the account's industry. For feedback in the audited industries, it inserts a Customer_Feedback__Share row for the legal team's public group, with Read access and a custom sharing reason such as Legal_Audit. Records outside those industries are never shared, which matters for sensitive data, and an Apex sharing recalculation class can rebuild the shares if the list of industries changes.
+
+**Why A is wrong.** Criteria-based sharing rules can only evaluate fields on the object itself. They can't use cross-object references, and formula fields that pull values from a parent aren't supported as criteria either, so a rule on Customer_Feedback__c can't test Account.Industry__c.
+
+**Why B is wrong.** Child records inherit their parent's access only in a master-detail relationship, where the detail is Controlled by Parent. Customer_Feedback__c has a lookup to Account and its own Private default, so sharing the account gives the legal team nothing on the feedback records. It would also expose the whole account, not just the feedback.`,
+            sources:[
+                {l:"Sharing Rule Types (criteria-based rules: supported field types for the sharing criteria) — Security Implementation Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.securityImplGuide.meta/securityImplGuide/security_sharing_rule_types.htm"},
+                {l:"Creating Apex Managed Sharing (custom sharing reasons) — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_bulk_sharing_creating_with_apex.htm"},
+                {l:"Control Access to Records (Controlled by Parent applies to master-detail) — Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/data_security/data_security_records"}
+            ]
         }
     ];
 
