@@ -3636,6 +3636,451 @@ Sharing a list view only controls who can pick it. It doesn't open up any opport
                 {l:"Understanding Sharing (role hierarchy access; Grant Access Using Hierarchies on custom objects) — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_bulk_sharing_understanding.htm"},
                 {l:"Sharing Rule Types (rules share with roles, groups and territories) — Security Implementation Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.securityImplGuide.meta/securityImplGuide/security_sharing_rule_types.htm"}
             ]
+        },
+        {
+            topic:"Permissions to Standard Objects, Custom Objects, and Fields",
+            select:1,
+            prompt:"Universal Containers gives its Sales Operations users the Sales Ops permission set group, which includes the Delete permission on Opportunity. Contractors are joining the team and need exactly the same access, except that they must not be able to delete opportunities. The existing Sales Ops users must keep their Delete permission. What should the architect recommend?",
+            note:"Muting only works inside its own group: if the contractors also get Delete on Opportunity from their profile, another permission set or another group, they keep it.",
+            options:[
+                {k:"A", t:"Create a permission set with Delete on Opportunity unchecked and assign it to the contractors along with the Sales Ops permission set group."},
+                {k:"B", t:"Add a muting permission set that mutes Delete on Opportunity to the existing Sales Ops permission set group."},
+                {k:"C", t:"Create a second permission set group with the same permission sets plus a muting permission set that mutes Delete on Opportunity, and assign it to the contractors."},
+                {k:"D", t:"Remove Delete on Opportunity from the contractors' profile."}
+            ],
+            correct:["C"],
+            explanation:
+`**Why C is right.** A muting permission set turns off selected permissions, but only for the users assigned to the permission set group it belongs to. A contractor group that bundles the same permission sets plus a muting permission set for Delete on Opportunity gives contractors everything except Delete. Neither the permission sets themselves nor the existing Sales Ops users are affected. Each group can have only one muting permission set, so a separate group is the clean way to model this second persona.
+
+**Why A is wrong.** Permissions in Salesforce only add up. An unchecked box in another permission set doesn't take away a permission that the group grants, so the contractors could still delete opportunities.
+
+**Why B is wrong.** Muting applies to everyone assigned to that group. Adding it to the existing Sales Ops group would also remove Delete from the current Sales Ops users, which the requirement forbids.
+
+**Why D is wrong.** A profile can't take away what a permission set or permission set group grants. If the group grants Delete, the user has Delete whatever the profile says.`,
+            sources:[
+                {l:"Mute Permissions in Permission Set Groups (one muting permission set per group; muting affects only that group's users) — Permission Set Groups, Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/permission-set-groups/mute-permissions-in-permission-set-groups"},
+                {l:"MutingPermissionSet (settings it enables are turned off for its permission set group) — Metadata API Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.api_meta.meta/api_meta/meta_mutingpermissionset.htm"}
+            ]
+        },
+        {
+            topic:"Permissions to Standard Objects, Custom Objects, and Fields",
+            select:1,
+            prompt:"A developer at Universal Containers writes an Apex SOQL query for a Lightning component. Security requires the query to respect the running user's object permissions, field-level security and sharing, including fields used only in the WHERE and ORDER BY clauses. What should the developer use?",
+            note:"In API version 67.0 and later, Apex runs in user mode by default and WITH SECURITY_ENFORCED can no longer be used in Apex queries. The question still tests why user mode replaced it.",
+            options:[
+                {k:"A", t:"The WITH SECURITY_ENFORCED clause in the query."},
+                {k:"B", t:"The WITH USER_MODE clause in the query."},
+                {k:"C", t:"Declare the controller class with sharing."},
+                {k:"D", t:"Call isAccessible() on each field in the SELECT clause before running the query."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** User mode applies the running user's object permissions, field-level security and sharing rules to the query. It checks every clause of the SELECT statement, including WHERE, and finds all field-level security errors instead of stopping at the first one. Salesforce recommends WITH USER_MODE over WITH SECURITY_ENFORCED for these reasons.
+
+**Why A is wrong.** WITH SECURITY_ENFORCED checks only the fields and objects in the SELECT and FROM clauses, not those in WHERE or ORDER BY. It also doesn't enforce sharing.
+
+**Why C is wrong.** The with sharing keyword enforces record sharing only. It doesn't check object permissions or field-level security.
+
+**Why D is wrong.** Checking the SELECT fields by hand leaves the WHERE and ORDER BY fields unchecked and does nothing for sharing. It is also easy to get wrong as the query changes.`,
+            sources:[
+                {l:"Set an Access Mode for Database Operations (WITH USER_MODE applies sharing, FLS and object permissions) — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_classes_enforce_usermode.htm"},
+                {l:"Filter SOQL Queries Using WITH SECURITY_ENFORCED (checks only SELECT and FROM, not WHERE or ORDER BY) — Apex Developer Guide, API 58", u:"https://developer.salesforce.com/docs/atlas.en-us.246.0.apexcode.meta/api/apex_classes_with_security_enforced.htm"},
+                {l:"Apex Security and Sharing Model (API 67.0: user mode by default, WITH SECURITY_ENFORCED not allowed) — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_security_sharing_chapter.htm"}
+            ]
+        },
+        {
+            topic:"Permissions to Standard Objects, Custom Objects, and Fields",
+            select:1,
+            prompt:"Universal Containers has a Lightning component that shows Contact records returned by an Apex controller. Some users can't see certain Contact fields. Instead of failing with an error, the component must still show the fields the user can see, and the controller must log which fields were removed. What should the developer use?",
+            note:"In API version 67.0 and later, Apex runs in user mode by default, so a query that references a field the user can't read fails before stripInaccessible gets the records. The query would then need WITH SYSTEM_MODE, with stripInaccessible applied to its results.",
+            options:[
+                {k:"A", t:"The WITH SECURITY_ENFORCED clause in the SOQL query."},
+                {k:"B", t:"Security.stripInaccessible() with AccessType.READABLE on the query results, then getRemovedFields() on the returned decision."},
+                {k:"C", t:"A without sharing controller, so that every field is returned."},
+                {k:"D", t:"Field-level security checks in the component's JavaScript."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** The stripInaccessible method removes from the records the fields that fail the current user's field-level security check, without throwing an exception. The returned SObjectAccessDecision gives the cleaned records through getRecords(), and getRemovedFields() lists the fields that were removed for each object, which is exactly what the logging needs.
+
+**Why A is wrong.** WITH SECURITY_ENFORCED throws an exception when the query references a field the user can't read, so the component would get an error instead of the fields the user can see.
+
+**Why C is wrong.** The without sharing keyword affects record sharing, not fields. Returning every field would expose data the user isn't allowed to see, which is the opposite of the requirement.
+
+**Why D is wrong.** Checks in the browser aren't security. The hidden data would already have left the server, so anyone inspecting the response could read it.`,
+            sources:[
+                {l:"Enforce Security with the stripInaccessible Method — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_classes_with_security_stripInaccessible.htm"},
+                {l:"SObjectAccessDecision Class (getRecords, getRemovedFields) — Apex Reference Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_class_System_SObjectAccessDecision.htm"},
+                {l:"Apex Security and Sharing Model (API 67.0: user mode by default) — Apex Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_security_sharing_chapter.htm"}
+            ]
+        },
+        {
+            topic:"Permissions to Standard Objects, Custom Objects, and Fields",
+            select:1,
+            prompt:"At Universal Containers, sales managers may edit the Discount__c field on Opportunity, but only until the opportunity reaches Closed Won. After that, nobody may change the discount, including integrations that use the API. Sales reps must never edit it. What should the architect recommend?",
+            note:"Managers still need edit access to Discount__c through field-level security. The validation rule only narrows when they may use it.",
+            options:[
+                {k:"A", t:"Make Discount__c read-only on the page layout used for Closed Won opportunities."},
+                {k:"B", t:"Use field-level security to make Discount__c read-only for sales reps and editable for sales managers."},
+                {k:"C", t:"Create a custom permission for sales managers and a validation rule that blocks changes to Discount__c when the user lacks the custom permission or the stage is Closed Won."},
+                {k:"D", t:"Create a Closed Won record type whose page layout doesn't include Discount__c."}
+            ],
+            correct:["C"],
+            explanation:
+`**Why C is right.** Field-level security can't change based on a record's values, but a validation rule can. A rule that fires when Discount__c changes, and either the stage is Closed Won or the user lacks the custom permission (for example $Permission.Edit_Discount, granted to managers through a permission set), enforces both conditions. Validation rules run on every save, including API updates, so integrations are covered too.
+
+**Why A is wrong.** Page layouts only change what the user interface shows. The API, imports and other layouts can still update the field.
+
+**Why B is wrong.** Field-level security is static. It can stop the reps, but it can't lock the field for managers once the opportunity is Closed Won.
+
+**Why D is wrong.** Record types and page layouts control the user interface, not data security. The API could still change the field.`,
+            sources:[
+                {l:"Bypass Your Validation Rules (custom permission + permission set + validation rule) — Validation Rules, Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/validation-rules/bypass-your-validation-rules"},
+                {l:"Using Custom Permissions in Validation Rules — Salesforce Admins Blog", u:"https://admin.salesforce.com/blog/2021/allow-certain-users-to-edit-data-using-custom-permissions-in-validation-rules"}
+            ]
+        },
+        {
+            topic:"Permissions to Standard Objects, Custom Objects, and Fields",
+            select:1,
+            prompt:"A healthcare company using Salesforce must encrypt patients' National ID numbers at rest. Service agents still need to find a patient by entering the exact ID number in list view and report filters. Which solution meets both requirements?",
+            note:"Deterministic encryption is a trade-off: the same value always produces the same ciphertext, so it's less secure than probabilistic. Use it only on fields that really need filtering.",
+            options:[
+                {k:"A", t:"Classic Encryption with a masked encrypted text field."},
+                {k:"B", t:"Shield Platform Encryption with the probabilistic encryption scheme."},
+                {k:"C", t:"Shield Platform Encryption with the deterministic encryption scheme."},
+                {k:"D", t:"Field-level security that hides the field from agents, with no encryption."}
+            ],
+            correct:["C"],
+            explanation:
+`**Why C is right.** With deterministic encryption, users can filter records in reports and list views even when the underlying field is encrypted, using exact-match comparisons such as equals. The value stays encrypted at rest. The scheme can be case-sensitive or exact-match case-insensitive, chosen field by field.
+
+**Why A is wrong.** Classic Encryption offers weaker 128-bit encryption, and its encrypted fields can't be used to filter list views or reports, so agents couldn't search on the ID.
+
+**Why B is wrong.** Probabilistic encryption adds a random value, so the same ID produces different ciphertext each time. That is the strongest option, but encrypted values can't be filtered.
+
+**Why D is wrong.** Field-level security controls who sees the field but encrypts nothing at rest. Hiding the field from agents would also stop them searching on it.`,
+            sources:[
+                {l:"Get Started with Shield Platform Encryption (probabilistic vs deterministic) — Shield Platform Encryption for Admins, Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/spe_admins/spe_admins_get_started"},
+                {l:"Filter Encrypted Data with Deterministic Encryption — Platform Encryption guide (PDF)", u:"https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/setup_security_platform_encryption.pdf"}
+            ]
+        },
+        {
+            topic:"Permissions to Standard Objects, Custom Objects, and Fields",
+            select:1,
+            prompt:"An admin at Universal Containers tries to assign a Field Service permission set to a dispatcher and gets an error saying the user's license doesn't allow the permissions in the set. The dispatcher has a Salesforce user license. What should the admin do first?",
+            options:[
+                {k:"A", t:"Change the dispatcher's profile to System Administrator."},
+                {k:"B", t:"Assign the matching Field Service permission set license to the dispatcher, then assign the permission set."},
+                {k:"C", t:"Add the Field Service permissions to the dispatcher's profile instead."},
+                {k:"D", t:"Grant the dispatcher the View All Data permission."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** Permission set licenses extend what a user license allows. Features such as Field Service put their permissions behind a permission set license, so the user must hold that license before a permission set containing those permissions can be assigned. Once the license is assigned, the permission set can be assigned normally.
+
+**Why A is wrong.** A System Administrator profile doesn't include feature licenses, and giving a dispatcher admin rights breaks the principle of least privilege.
+
+**Why C is wrong.** The permission set license controls these permissions whether they sit in a profile or in a permission set, so the profile route fails for the same reason.
+
+**Why D is wrong.** View All Data is about record access. It doesn't grant feature licenses, and it would expose every record in the org to the dispatcher.`,
+            sources:[
+                {l:"Permission Set Licenses and Permission Sets: They're Different — CRM Analytics setup, Trailhead", u:"https://trailhead.salesforce.com/en/content/learn/modules/wave_enable_setup/wave_set_up_permissions"},
+                {l:"Create a Permission Set Group (you can't assign permissions the user's license doesn't permit) — Permission Set Groups, Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/permission-set-groups/create-a-permission-set-group"}
+            ]
+        },
+        {
+            topic:"Access to Other Data",
+            select:1,
+            prompt:"Universal Containers has 40 sales managers, each responsible for a different region. The company wants one pipeline dashboard that every manager can open, but each manager should see only the opportunities they can access in Salesforce, not the data of the person who built the dashboard. What should the architect recommend?",
+            note:"Dynamic dashboards are limited per edition: 5 in Enterprise Edition, 10 in Unlimited and Performance, 3 in Developer Edition. Additional ones may be available for purchase.",
+            options:[
+                {k:"A", t:"Set the dashboard's running user to the VP of Sales and add a region filter."},
+                {k:"B", t:"Make it a dynamic dashboard that runs as the logged-in user."},
+                {k:"C", t:"Create a copy of the dashboard for each manager, each one running as that manager."},
+                {k:"D", t:"Share the folder of the source reports with each manager's role."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** A dynamic dashboard runs with the security settings of the user viewing it, so each manager sees exactly the opportunities their own access allows. One dashboard replaces the 40 copies that would otherwise be needed.
+
+**Why A is wrong.** With a specified running user, everyone who can open the dashboard sees the same data as that user. A filter is a convenience, not a security control: any manager could clear it and see the whole pipeline.
+
+**Why C is wrong.** Forty copies would work, but every change would have to be made forty times. Dynamic dashboards exist to avoid exactly that maintenance.
+
+**Why D is wrong.** Folder access controls who can open the reports and dashboards, not which data they show. The running user decides the data.`,
+            sources:[
+                {l:"Taking Advantage of Dynamic Dashboards (running user options; edition limits) — Cheat sheet (PDF)", u:"https://resources.docs.salesforce.com/216/latest/en-us/sfdc/pdf/salesforce_dynamic_dashboards_cheatsheet.pdf"},
+                {l:"Visualize Your Data (dynamic dashboards show each user the data they can access) — Lightning Experience Reports & Dashboards, Trailhead", u:"https://trailhead.salesforce.com/en/lex_implementation_reports_dashboards/lex_implementation_reports_dashboards_visualizing_data"}
+            ]
+        },
+        {
+            topic:"Access to Other Data",
+            select:1,
+            prompt:"A marketing analyst at Universal Containers needs to create, edit, delete and move reports in the Campaign Reports folder. She must not be able to rename the folder or change who it's shared with. Enhanced folder sharing is enabled. Which access level should she get on the folder?",
+            note:"She also needs the user permissions to create and customize reports. Folder access only decides what she can do inside that folder.",
+            options:[
+                {k:"A", t:"Viewer"},
+                {k:"B", t:"Editor"},
+                {k:"C", t:"Manager"}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** Editor includes everything a Viewer can do, plus adding content to the folder and editing, deleting and moving the content in it. It doesn't include managing the folder itself.
+
+**Why A is wrong.** Viewer only lets users view the folder and its content, run reports and refresh dashboards.
+
+**Why C is wrong.** Manager adds the ability to rename and delete the folder and to manage its sharing, which the requirement excludes.`,
+            sources:[
+                {l:"Analytics Folder Sharing (Viewer, Editor and Manager access levels) — Cheat sheet (PDF)", u:"https://resources.docs.salesforce.com/210/latest/en-us/sfdc/pdf/salesforce_analytics_folder_sharing_cheatsheet.pdf"},
+                {l:"FolderShare (Viewer, Editor or Manager access to report and dashboard folders) — Metadata API Developer Guide", u:"https://developer.salesforce.com/docs/atlas.en-us.api_meta.meta/api_meta/meta_foldershare.htm"}
+            ]
+        },
+        {
+            topic:"Access to Other Data",
+            select:1,
+            prompt:"Universal Containers' compliance team says sales reps may run reports and see the results on screen, but must not be able to download report data into spreadsheet files. What should the admin do?",
+            note:"Removing Export Reports doesn't close every route out. Users with API access can still extract data with tools such as Data Loader, so review API Enabled and similar permissions too.",
+            options:[
+                {k:"A", t:"Share the report folders with the reps with Viewer access."},
+                {k:"B", t:"Remove the Export Reports permission from the reps' profile and permission sets."},
+                {k:"C", t:"Use field-level security to hide the fields used in the reports."},
+                {k:"D", t:"Change the reports to run as a user with restricted access."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** Export Reports is a separate user permission that controls whether a user can export a report to Excel or CSV. It depends on Run Reports, but Run Reports doesn't depend on it, so removing Export Reports keeps reports usable on screen and removes only the download.
+
+**Why A is wrong.** Viewer access still lets users run reports, and a user who can run a report and has Export Reports can export it. Folder access doesn't control exporting.
+
+**Why C is wrong.** Hiding the fields would also stop the reps from seeing the data on screen, which isn't what compliance asked for.
+
+**Why D is wrong.** Reports don't have a running user: they always show data according to the access of the person running them. Whatever data they show could still be exported.`,
+            sources:[
+                {l:"Use This Free Labs App to Audit Your Reporting Permissions (who has Export Reports) — Salesforce Admins Blog", u:"https://admin.salesforce.com/blog/2021/use-this-free-labs-app-to-audit-your-reporting-permissions"},
+                {l:"User Profile permission descriptions (report and dashboard permissions) — Salesforce Help", u:"https://help.salesforce.com/s/articleView?id=000386319&type=1"}
+            ]
+        },
+        {
+            topic:"Access to Other Data",
+            select:1,
+            prompt:"Universal Containers uses Lightning Knowledge for its internal service teams. Tier 1 agents should see only articles in the Product Basics category, while Tier 2 agents should see articles in every category. All articles are published to the internal channel. What should the admin use?",
+            options:[
+                {k:"A", t:"A different Knowledge page layout for each tier."},
+                {k:"B", t:"Data category visibility: custom visibility on Product Basics for Tier 1 and All for Tier 2, assigned through roles, permission sets or profiles."},
+                {k:"C", t:"Place the Tier 2 role above the Tier 1 role in the role hierarchy."},
+                {k:"D", t:"A separate Knowledge record type for each tier."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** Data categories classify articles, and data category visibility controls which categories a user can see. Visibility can be All, None or Custom, and it's assigned through roles, permission sets or profiles. Tier 1 gets custom visibility on Product Basics only, and Tier 2 gets All.
+
+**Why A is wrong.** Page layouts control which fields appear on an article, not which articles users can find.
+
+**Why C is wrong.** The role hierarchy opens record access upward to managers. It can't limit articles by category, and the requirement is about restricting Tier 1, not adding access for Tier 2.
+
+**Why D is wrong.** Record types define the structure and layout of different kinds of articles. They don't restrict who can see an article.`,
+            sources:[
+                {l:"Data Category Best Practices (visibility set with roles, permission sets or profiles: All, None or Custom) — Salesforce Help", u:"https://help.salesforce.com/HTViewSolution?id=000221389"},
+                {l:"Create and Customize Data Categories (customize data category visibility) — Set Up Salesforce Knowledge, Trailhead", u:"https://trailhead.salesforce.com/content/learn/projects/set-up-salesforce-knowledge/create-and-customize-data-categories"}
+            ]
+        },
+        {
+            topic:"Access to Other Data",
+            select:1,
+            prompt:"An admin at Universal Containers needs to find and delete hundreds of obsolete reports that former employees saved in their private folders. Enhanced folder sharing is enabled. Which permission lets the admin do this?",
+            note:"Companion to question 49: private reports are visible only to their owner, and this permission is the admin exception.",
+            options:[
+                {k:"A", t:"View All Data"},
+                {k:"B", t:"Manage All Private Reports and Dashboards"},
+                {k:"C", t:"Manage Reports in Public Folders"},
+                {k:"D", t:"Create and Customize Reports"}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** Private reports are visible only to their owner. Manage All Private Reports and Dashboards lets a user delete reports and dashboards from other users' personal or private folders. With enhanced folder sharing, it also lets the admin find them through the API with the allPrivate query scope, for example SELECT Id, Name, OwnerId FROM Report USING SCOPE allPrivate.
+
+**Why A is wrong.** View All Data is about record access. It doesn't open other users' private report folders.
+
+**Why C is wrong.** Manage Reports in Public Folders covers public folders only. It doesn't extend to other users' personal folders.
+
+**Why D is wrong.** Create and Customize Reports lets users work with reports in their own My Personal Custom Reports folder, not in anyone else's.`,
+            sources:[
+                {l:"User Permissions for Sharing Reports and Dashboards — Salesforce Help", u:"https://help.salesforce.com/s/articleView?language=en_US&id=analytics.analytics_sharing_permissions.htm&type=5"},
+                {l:"Locate Reports and Dashboards Stored within Personal or Private Folders (allPrivate scope) — Salesforce Help", u:"https://help.salesforce.com/s/articleView?id=000383270&language=en_US&type=1"}
+            ]
+        },
+        {
+            topic:"Access to Other Data",
+            select:1,
+            prompt:"Universal Containers stores its brand assets in a shared Salesforce CRM Content library. The marketing team must be able to publish new files and new versions to the library, while sales reps may only find, view and download the files. What should the admin set up?",
+            options:[
+                {k:"A", t:"Share each file with all internal users with Viewer access."},
+                {k:"B", t:"Add Marketing as library members with the Author library permission, and Sales as members with the Viewer library permission."},
+                {k:"C", t:"Give Sales the View All Data permission and Marketing the Modify All Data permission."},
+                {k:"D", t:"Give both teams the Library Administrator library permission."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** Library permissions are sets of privileges given to each library member, and every org starts with Library Administrator, Author and Viewer. Author includes Add Content, which lets members publish new files and new versions and manage their own content. Viewer lets members find and view files. Adding each team as a public group keeps membership easy to maintain.
+
+**Why A is wrong.** Sharing files one by one doesn't scale, and it gives Marketing no way to publish into the library.
+
+**Why C is wrong.** These org-wide permissions are far too broad, and they don't make anyone a member of the library.
+
+**Why D is wrong.** Library Administrator includes Manage Library, which allows any action in the library, including changing members and deleting the library. Sales reps must only view.`,
+            sources:[
+                {l:"ContentWorkspacePermission (library permissions such as Add Content and Manage Library) — Object Reference", u:"https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/sforce_api_objects_contentworkspacepermission.htm"}
+            ]
+        },
+        {
+            topic:"Implications of Security Model Choice",
+            select:1,
+            prompt:"Universal Containers imports contacts that have no known company into a single Unassigned account. That account now has more than 300,000 contacts. Data loads that update these contacts fail with record-locking errors, and changing the account's owner triggers sharing recalculations that run for hours. What is the cause, and what should the architect recommend?",
+            note:"Questions 16 and 106 cover ownership skew (one owner). This one is skew on a parent account.",
+            options:[
+                {k:"A", t:"Ownership skew. Assign the contacts to several different owners."},
+                {k:"B", t:"Account data skew. Spread the contacts across several Unassigned accounts, keeping each one under about 10,000 child records."},
+                {k:"C", t:"Lookup skew. Remove the Account field from the contacts."},
+                {k:"D", t:"Too many sharing rules. Convert the criteria-based sharing rules into owner-based ones."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** Account data skew happens when a very large number of child records sit under one parent account. Each update to a child briefly locks the parent, so parallel loads collide. A change on the parent, such as a new owner, forces Salesforce to recalculate sharing for every child. The guidance is to avoid more than about 10,000 children per account and to spread new children across several accounts.
+
+**Why A is wrong.** Ownership skew is about one user owning too many records. The problem here is the number of children under one account, which spreading owners doesn't fix.
+
+**Why C is wrong.** The Account field on Contact is the standard parent relationship, and it's what gives account data skew its locking and implicit sharing behavior. The fix is to distribute the contacts, not to strip their account.
+
+**Why D is wrong.** The number of sharing rules isn't the issue. The locking comes from the parent-child relationship.`,
+            sources:[
+                {l:"Design Your Data Model (account data skew, ownership skew, lookup skew; 10,000 child records) — Large Data Volumes, Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/large-data-volumes/design-your-data-model"},
+                {l:"Reducing Lock Contention by Avoiding Account Data Skews — Salesforce Developers Blog", u:"https://developer.salesforce.com/blogs/engineering/2013/01/reducing-lock-contention-by-avoiding-account-data-skews"},
+                {l:"Parent-Child Data Skew — Designing Record Access for Enterprise Scale", u:"https://developer.salesforce.com/docs/atlas.en-us.draes.meta/draes/draes_object_relationships_parent_child_data_skew.htm"}
+            ]
+        },
+        {
+            topic:"Implications of Security Model Choice",
+            select:1,
+            prompt:"Universal Containers has two million Case records that all look up to the same Generic Product record on a custom Product__c object. Bulk inserts of new cases now regularly fail with UNABLE_TO_LOCK_ROW errors. What should the architect recommend?",
+            options:[
+                {k:"A", t:"Change the lookup to a master-detail relationship."},
+                {k:"B", t:"Treat it as lookup skew: spread the cases across more Product__c records, or replace the lookup with a picklist when the value doesn't need to be a record."},
+                {k:"C", t:"Set the Product__c organization-wide default to Public Read/Write."},
+                {k:"D", t:"Turn on deferred sharing calculation before each load."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** Lookup skew happens when a very large number of records look up to the same record. Each insert or update locks the record selected in the lookup field, so many concurrent loads pointing at Generic Product compete for the same lock. Spreading the references across several records, or using a picklist where the lookup adds nothing, removes the hot spot.
+
+**Why A is wrong.** Master-detail doesn't reduce the number of records pointing at the same parent, so the lock contention stays. It also hands the cases' sharing to the parent record.
+
+**Why C is wrong.** The locks come from the lookup relationship during saves, not from sharing settings.
+
+**Why D is wrong.** Deferring sharing calculations helps when large sharing changes are made. It doesn't remove the record locks taken on the lookup target.`,
+            sources:[
+                {l:"Managing Lookup Skew to Avoid Record Lock Exceptions — Salesforce Developers Blog", u:"https://developer.salesforce.com/blogs/engineering/2013/04/managing-lookup-skew-to-avoid-record-lock-exceptions"},
+                {l:"Design Your Data Model (lookup skew) — Large Data Volumes, Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/large-data-volumes/design-your-data-model"}
+            ]
+        },
+        {
+            topic:"Implications of Security Model Choice",
+            select:1,
+            prompt:"Universal Containers runs a partner site for 5,000 partner accounts. When the site launched, the admin raised the number of partner roles to 3, so every partner account got three roles. Each partner only needs one level of users, and the growing number of roles is starting to slow down sharing. What should the architect recommend?",
+            note:"Scalability side of question 4, which covers the default of one role per partner account.",
+            options:[
+                {k:"A", t:"Set the number of partner roles back to 1 in Digital Experiences settings, and use other sharing features instead of extra roles when partners need wider visibility."},
+                {k:"B", t:"Move every partner user into one shared partner role used by all partner accounts."},
+                {k:"C", t:"Switch the partners to Customer Community Plus licenses."},
+                {k:"D", t:"Place all partner roles directly under the CEO role."}
+            ],
+            correct:["A"],
+            explanation:
+`**Why A is right.** Salesforce creates the configured number of roles for every partner account with site users, so the count multiplies fast: three roles on 5,000 accounts is 15,000 roles. The default is one role per partner account, and Salesforce recommends keeping it and using other sharing features for extra visibility, because more roles can hurt performance.
+
+**Why B is wrong.** Partner roles belong to their own partner account. A user can only hold a role of their account, so there's no single role shared by all partners.
+
+**Why C is wrong.** Customer Community Plus users also get account roles, so the role count doesn't go away. The partners would also lose partner-specific features.
+
+**Why D is wrong.** Partner roles sit below the role of the internal user who owns the partner account. Moving them doesn't reduce how many there are.`,
+            sources:[
+                {l:"Set Up Account Roles and the Role Hierarchy (default of one account role; more roles can affect performance) — Share CRM Data with Your Partners, Trailhead", u:"https://trailhead.salesforce.com/content/learn/projects/communities_share_crm_data/account_roles_hierarchy"},
+                {l:"Create a Partner Portal (Digital Experiences Settings: number of partner roles) — Share CRM Data with Your Partners, Trailhead", u:"https://trailhead.salesforce.com/content/learn/projects/communities_share_crm_data/create_portal_and_users"}
+            ]
+        },
+        {
+            topic:"Implications of Security Model Choice",
+            select:1,
+            prompt:"At a large Universal Containers subsidiary, public groups have been nested inside each other over the years, up to eight levels deep. Adding or removing group members now takes a long time, and sharing recalculation has slowed down. What should the architect recommend?",
+            note:"The same guide recommends keeping the total number of public groups in an org to about 100,000.",
+            options:[
+                {k:"A", t:"Replace the public groups with queues."},
+                {k:"B", t:"Flatten the group structure so that groups are nested no more than five levels deep."},
+                {k:"C", t:"Add more sharing rules that target the innermost groups directly."},
+                {k:"D", t:"Uncheck Grant Access Using Hierarchies on the public groups."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** Salesforce keeps group membership tables for every level of nesting, so each change to a deeply nested group ripples through all the levels above it. The guidance is to nest groups no more than five levels deep, because nesting affects group maintenance and performance through group membership calculation.
+
+**Why A is wrong.** Queues hold records waiting for someone to take ownership. They don't replace groups as sharing targets.
+
+**Why C is wrong.** More sharing rules add more sharing rows to maintain. The nesting depth and its maintenance cost stay the same.
+
+**Why D is wrong.** That setting decides whether users above the group members in the role hierarchy get the group's access. It doesn't reduce nesting depth.`,
+            sources:[
+                {l:"A Guide to Sharing Architecture (don't nest groups more than five levels) — Salesforce Developers", u:"https://developer.salesforce.com/page/A_Guide_to_Sharing_Architecture"},
+                {l:"Record-Level Access: Under the Hood (group membership grants) — Salesforce (PDF)", u:"https://resources.docs.salesforce.com/264/latest/en-us/sfdc/pdf/salesforce_record_access_under_the_hood.pdf"}
+            ]
+        },
+        {
+            topic:"Implications of Security Model Choice",
+            select:1,
+            prompt:"Universal Containers' HR org chart has 25 management levels, and the CIO wants the Salesforce role hierarchy to copy it exactly so that every manager appears in the right place. What should the architect recommend?",
+            options:[
+                {k:"A", t:"Copy the org chart exactly, so that reporting lines and data access always match."},
+                {k:"B", t:"Design the role hierarchy around the levels of data access users need, keeping it to no more than about 10 levels in any branch."},
+                {k:"C", t:"Give each user their own role so that the hierarchy stays flexible."},
+                {k:"D", t:"Replace roles with territories for every user."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** Each role should represent a level of data access that users need, and the hierarchy doesn't have to match the org chart exactly. Salesforce recommends keeping it to no more than 10 levels of branches. Fewer levels mean less group membership data to maintain and faster recalculation when users or roles change.
+
+**Why A is wrong.** Twenty-five levels create many roles that give no different data access but still cost sharing calculations every time someone moves.
+
+**Why C is wrong.** One role per user multiplies roles and sharing calculations. Users with the same access needs should share a role.
+
+**Why D is wrong.** Territories model sales coverage for accounts and the records tied to them. They don't replace the role hierarchy for every object and user.`,
+            sources:[
+                {l:"A Guide to Sharing Architecture (roles as levels of data access; no more than 10 levels of branches) — Salesforce Developers", u:"https://developer.salesforce.com/page/A_Guide_to_Sharing_Architecture"},
+                {l:"Platform Sharing Architecture (role hierarchy) — Salesforce Architects", u:"https://architect.salesforce.com/fundamentals/platform-sharing-architecture"},
+                {l:"Create a Role Hierarchy — Data Security, Trailhead", u:"https://trailhead.salesforce.com/content/learn/modules/data_security/data_security_roles"}
+            ]
+        },
+        {
+            topic:"Implications of Security Model Choice",
+            select:1,
+            prompt:"Universal Containers is launching a self-service site for 500,000 consumers. Each consumer only needs to see their own cases and their own account and contact. Which approach scales best?",
+            note:"Same license topic as questions 1, 32, 53 and 89, from the scalability angle.",
+            options:[
+                {k:"A", t:"Customer Community Plus licenses, with a role created for each consumer's account."},
+                {k:"B", t:"Customer Community licenses, which have no roles, with a sharing set that gives each user access to their own cases."},
+                {k:"C", t:"Partner Community licenses with the number of partner roles set to 1."},
+                {k:"D", t:"Internal Salesforce Platform licenses."}
+            ],
+            correct:["B"],
+            explanation:
+`**Why B is right.** Customer Community users are high-volume users: they have no roles, so they don't add to the role hierarchy or slow down sharing calculations. They see their own account and contact through implicit sharing, and sharing sets give them access to other records related to their account or contact, such as their cases. Records they own can be shared with internal users through share groups.
+
+**Why A is wrong.** Customer Community Plus users get account roles. Half a million accounts would explode the role count, and orgs have a default limit of 50,000 account roles.
+
+**Why C is wrong.** Partner licenses are meant for partners, and every partner account still gets at least one role.
+
+**Why D is wrong.** Internal licenses are for employees and are priced per internal user, so they don't fit half a million consumers.`,
+            sources:[
+                {l:"Sharing with External Users (sharing sets for high-volume sites) — Share CRM Data with Your Partners, Trailhead", u:"https://trailhead.salesforce.com/content/learn/projects/communities_share_crm_data/external_user_sharing"},
+                {l:"Set Up Account Roles and the Role Hierarchy (default limit of 50,000 account roles) — Share CRM Data with Your Partners, Trailhead", u:"https://trailhead.salesforce.com/content/learn/projects/communities_share_crm_data/account_roles_hierarchy"}
+            ]
         }
     ];
 
